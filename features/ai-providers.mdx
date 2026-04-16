@@ -1,0 +1,123 @@
+---
+title: "AI model catalog: multi-provider access in one interface"
+description: "Rift gives your team access to models from OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, and more — with organization-level controls over model availability."
+---
+
+Rift maintains a unified model catalog that spans every major AI provider. Every model in the catalog is described by a consistent set of capabilities — context window size, reasoning support, tool availability, image and file input, and Zero Data Retention status — so you can pick the right model for a task without switching between provider dashboards. Organization admins control which models are visible to team members, and teams with existing provider agreements can bring their own API keys.
+
+## Supported providers and models
+
+The catalog includes models from eleven providers. The sections below list the models available in each family.
+
+### OpenAI
+
+| Model | Context window | ZDR |
+|-------|---------------|-----|
+| GPT-5.4 | 200K | — |
+| GPT-5.3-Codex | 400K | ✓ |
+| GPT-5.2 | 128K | ✓ |
+| GPT-5.2-Codex | 400K | ✓ |
+| o4-mini | 200K | ✓ |
+| GPT-5.1 Instant | 128K | ✓ |
+| GPT-5.1 Thinking | 400K | ✓ |
+| GPT-5 | 128K | ✓ |
+| GPT-5 mini | 400K | ✓ |
+| GPT-5 nano | 400K | ✓ |
+| GPT-4.1 | 1M | ✓ |
+| o1 | 200K | ✓ |
+| o3 | 200K | — |
+| o3-mini | 200K | ✓ |
+| GPT-OSS 120B | 131K | ✓ |
+| GPT-OSS 20B | 128K | ✓ |
+
+### Anthropic
+
+| Model | Context window | ZDR |
+|-------|---------------|-----|
+| Claude Opus 4.6 | 1M | ✓ |
+| Claude Opus 4.5 | 200K | ✓ |
+| Claude Sonnet 4.6 | 1M | ✓ |
+| Claude Sonnet 4.5 | 1M | ✓ |
+| Claude Sonnet 4 | 1M | ✓ |
+| Claude Haiku 4.5 | 200K | ✓ |
+| Claude 3.7 Sonnet | 200K | ✓ |
+| Claude 3.5 Sonnet | 200K | ✓ |
+| Claude 3.5 Haiku | 200K | ✓ |
+| Claude 3 Haiku | 200K | ✓ |
+
+### Google
+
+| Model | Context window | ZDR |
+|-------|---------------|-----|
+| Gemini 3.1 Pro | 1M | ✓ |
+| Gemini 3 Pro | 1M | ✓ |
+| Gemini 3 Flash | 1M | ✓ |
+| Gemini 3.1 Flash Lite | 1M | ✓ |
+| Gemini 2.5 Flash | 1M | ✓ |
+| Gemini 2.5 Pro | 1M | ✓ |
+
+### Additional providers
+
+Rift's catalog also includes models from **xAI** (Grok), **Mistral**, **DeepSeek**, **Meta** (Llama), **Alibaba** (Qwen), **MiniMax**, **Moonshot AI**, and **ZAI** (GLM). These models are accessible through the same model picker in every conversation.
+
+## Selecting a model
+
+Open any conversation and click the model selector at the bottom of the input area. The picker groups models by provider and shows their context window size. Selecting a model applies it to all subsequent messages in that conversation. You can switch models mid-conversation at any time; the full message history is sent to the new model.
+
+<Note>
+  If a model is not visible in the picker, an organization admin may have restricted it through organization policies. Reach out to your admin to request access.
+</Note>
+
+## Context window management
+
+Each model has a configured context window that determines how much of the conversation history it can process in a single request. Many models have two context tiers: a **standard** window (the cheaper tier) and a **max** window (the full available context). Rift defaults to standard mode to optimize cost, and you can switch to max mode on models that support a distinct larger context.
+
+Models with tiered pricing include Gemini 3.1 Pro (1M max, 200K standard), Gemini 3 Pro (1M max, 200K standard), Claude Opus 4.6 (1M max, 200K standard), Claude Sonnet 4.6 (1M max, 200K standard), GPT-5.4 (200K max, 272K pricing threshold), and GPT-4.1 (1M max). When a conversation grows close to the standard window limit, Rift will indicate that you may want to switch to max mode or start a new conversation.
+
+## Provider-native tools
+
+Certain models expose built-in tools that Rift can invoke on your behalf during a response. These tools are provided by the model's own infrastructure and do not require any external configuration.
+
+<CardGroup cols={2}>
+  <Card title="Web search" icon="magnifying-glass">
+    Available on OpenAI models (`web_search`), Anthropic models (`web_search`), Google models (`google_search`), and xAI Grok models (`web_search`, `x_search`). Lets the model fetch current information from the web.
+  </Card>
+  <Card title="URL fetch / web fetch" icon="link">
+    Anthropic models support `web_fetch`, which lets the model retrieve the content of a specific URL. Google models support `url_context` for similar functionality.
+  </Card>
+  <Card title="Code execution" icon="code">
+    OpenAI models support `code_interpreter`. Anthropic Opus and Sonnet models support `code_execution`. Google models and xAI Grok models also support `code_execution`. Marked as advanced; organization admins can restrict this capability.
+  </Card>
+  <Card title="Google Maps" icon="map">
+    Available on Google models via the `google_maps` tool. Marked as advanced.
+  </Card>
+</CardGroup>
+
+<Note>
+  Organization admins can enable or disable individual provider tools for the entire organization. Advanced tools (code execution, computer use, Google Maps) are restricted by default and must be explicitly enabled.
+</Note>
+
+## Zero Data Retention (ZDR)
+
+Zero Data Retention means the provider does not use your prompts or completions to train future models. Rift tracks ZDR status per model in the catalog. If your organization requires ZDR for compliance, admins can enable the **Require ZDR** policy, which hides any model that does not support it.
+
+Models that do **not** carry ZDR in the current catalog: GPT-5.4 and o3 (OpenAI). All Anthropic, Google, Mistral, xAI, and most other provider models in the catalog are ZDR-compliant.
+
+<Tip>
+  The ZDR requirement is enforced at the organization level. Once enabled, non-ZDR models are hidden from the model picker for all members of the organization automatically.
+</Tip>
+
+## Reasoning effort
+
+Many models in the catalog support configurable reasoning effort: the amount of internal computation the model applies before responding. Available levels vary by model and include `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Higher effort produces more thorough responses but increases latency and cost.
+
+Rift exposes reasoning effort as a per-conversation control on supported models. Each model ships with a sensible default (for example, `medium` for most Anthropic Sonnet models, `low` for cost-optimized variants).
+
+<CardGroup cols={2}>
+  <Card title="Bring your own API keys" icon="key" href="/organizations/byok">
+    Connect your organization's existing provider agreements to route requests through your own API keys.
+  </Card>
+  <Card title="Restrict model access" icon="lock" href="/organizations/policies">
+    Organization admins can limit which providers and models are available to team members.
+  </Card>
+</CardGroup>

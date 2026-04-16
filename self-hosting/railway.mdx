@@ -1,0 +1,132 @@
+---
+title: "Deploy Rift on Railway with one click"
+description: "Use the official Railway template to deploy Rift with PostgreSQL, Redis, and all required services configured automatically in minutes."
+---
+
+Railway is the fastest way to get a self-hosted Rift instance running. The official template provisions the app server, a managed PostgreSQL database, and a managed Redis instance, and wires their connection strings together automatically. You only need to supply authentication secrets and AI provider keys — Railway handles the infrastructure.
+
+## Prerequisites
+
+- A [Railway](https://railway.com) account (free tier is sufficient to get started)
+- A Vercel AI Gateway API key (`AI_GATEWAY_API_KEY`) for model access
+- Optionally: Google OAuth credentials if you want social login
+- Optionally: a Cloudflare account if you want file attachment support
+
+## Deployment steps
+
+<Steps>
+  <Step title="Click the Railway deploy button">
+    Open the [Rift Railway template](https://railway.com/deploy/rift-1?referralCode=0pCHYK) and click **Deploy Now**.
+
+    Railway will fork the template into a new project in your account and begin provisioning services. You will see three services appear: the Rift app server, a PostgreSQL database, and a Redis instance.
+
+    <Info>
+      Railway automatically injects `DATABASE_URL` and `REDIS_URL` into the app service from the managed database and cache. You do not need to copy connection strings manually.
+    </Info>
+  </Step>
+
+  <Step title="Configure required environment variables">
+    Before the deployment completes successfully, you need to set the following variables on the app service. Go to your project in Railway, click the app service, then open the **Variables** tab.
+
+    **Authentication (required)**
+
+    | Variable | Description |
+    |---|---|
+    | `BETTER_AUTH_SECRET` | A long random secret string used to sign sessions. Generate one with `openssl rand -base64 32`. |
+    | `BETTER_AUTH_URL` | The public URL of your Rift instance (e.g. `https://rift.yourdomain.com`). Railway assigns a default `*.up.railway.app` URL if you have not set a custom domain yet. |
+    | `VITE_BETTER_AUTH_URL` | Set to the same value as `BETTER_AUTH_URL`. |
+    | `SELF_HOSTED_SETUP_TOKEN` | A secure password used to create the initial admin user on first load. Store this safely — you will need it once to bootstrap the instance. |
+
+    **AI access (required)**
+
+    | Variable | Description |
+    |---|---|
+    | `AI_GATEWAY_API_KEY` | Your Vercel AI Gateway API key. Obtain it from [vercel.com/ai-gateway](https://vercel.com/ai-gateway). |
+
+    **Zero sync (required)**
+
+    | Variable | Description |
+    |---|---|
+    | `ZERO_UPSTREAM_DB` | PostgreSQL connection string for the Zero server adapter. Use the internal Railway connection string from the PostgreSQL service. |
+    | `VITE_ZERO_CACHE_URL` | The public URL for the Zero cache process. This is the same as your app URL with `/zero` appended, or a separate Zero cache service URL if you deploy one separately. |
+    | `ZERO_QUERY_URL` | Set to `https://<your-app-url>/api/zero/query`. |
+    | `ZERO_MUTATE_URL` | Set to `https://<your-app-url>/api/zero/mutate`. |
+
+    See the [environment variables reference](/self-hosting/environment-variables) for all available options.
+  </Step>
+
+  <Step title="Set VITE_APP_INSTANCE_MODE to self_hosted">
+    Add the following variable to the app service to enable self-hosted mode:
+
+    ```bash
+    VITE_APP_INSTANCE_MODE=self_hosted
+    ```
+
+    This disables Stripe billing, removes anonymous user access, and turns off all usage quota limits across every organization on your instance. Running without this variable defaults to `cloud` mode, which requires Stripe configuration that is not applicable to self-hosted deployments.
+  </Step>
+
+  <Step title="Configure file storage (optional)">
+    File attachments require an object storage backend and the Cloudflare markdown converter Worker. If you do not need file uploads, skip this step.
+
+    The Railway self-hosted template uses an S3-compatible storage backend. Set the following on the app service:
+
+    ```bash
+    UPLOAD_STORAGE_PROVIDER=s3_compatible
+    S3_ENDPOINT=https://storage.railway.app
+    S3_ACCESS_KEY_ID=<your-key>
+    S3_SECRET_ACCESS_KEY=<your-secret>
+    S3_BUCKET_NAME=rift
+    S3_REGION=auto
+    ```
+
+    You also need to deploy the Cloudflare markdown converter Worker and set:
+
+    ```bash
+    CF_MARKDOWN_WORKER_URL=https://your-worker.your-subdomain.workers.dev
+    CF_MARKDOWN_WORKER_TOKEN=<generated-token>
+    ```
+
+    Run `bun setup:markdown-worker` from the repository root to deploy the worker interactively. The script authenticates with Cloudflare, deploys the worker, and outputs the URL and token to copy into your Railway variables. See [Markdown worker](/self-hosting/markdown-worker) for details.
+  </Step>
+
+  <Step title="Redeploy and access your instance">
+    After setting all required variables, trigger a redeploy from the Railway dashboard. Once the deployment succeeds, open the app URL Railway assigned to your service.
+
+    On first load, Rift will prompt you to create the initial admin user using the `SELF_HOSTED_SETUP_TOKEN` you set earlier. After completing setup, log in and create your first organization.
+
+    <Tip>
+      To use a custom domain, go to the app service in Railway, open **Settings → Networking**, and add your domain. Update `BETTER_AUTH_URL`, `VITE_BETTER_AUTH_URL`, `ZERO_QUERY_URL`, and `ZERO_MUTATE_URL` to match, then redeploy.
+    </Tip>
+  </Step>
+</Steps>
+
+## What Railway provisions
+
+The Railway template creates the following services in your project:
+
+| Service | Details |
+|---|---|
+| Rift app | TanStack Start application server and Zero cache process |
+| PostgreSQL | Managed PostgreSQL database. Connection string is injected into the app automatically. |
+| Redis | Managed Redis instance for stream resumability and rate limiting. Connection string is injected automatically. |
+
+<Note>
+  Railway manages database backups, scaling, and updates for the PostgreSQL and Redis services. If you need to run migrations after upgrading Rift, connect to the app service shell and run `bun run db:reset` or `bun run zero:migrate` as appropriate.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Environment variables" icon="sliders" href="/self-hosting/environment-variables">
+    Complete reference for every configuration option, including optional features.
+  </Card>
+  <Card title="File storage" icon="hard-drive" href="/self-hosting/file-storage">
+    Configure Cloudflare R2 or S3-compatible storage for file attachments.
+  </Card>
+  <Card title="Vector store" icon="database" href="/self-hosting/vector-store">
+    Set up Qdrant for attachment-based vector retrieval and RAG.
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/self-hosting/troubleshooting">
+    Common deployment issues and how to resolve them.
+  </Card>
+</CardGroup>

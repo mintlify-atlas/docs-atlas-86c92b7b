@@ -1,0 +1,68 @@
+---
+title: "Organizations: workspaces for your team in Rift"
+description: "Rift organizations are shared workspaces where teams collaborate, share AI model access, and enforce consistent usage policies across all members."
+---
+
+An organization in Rift is the top-level container for your team. It groups members together under a single billing subscription, a shared model catalog, and a consistent set of usage policies. Every conversation you have in Rift belongs to an organization, and every setting that affects your team — which AI models are available, which provider keys are used, which tools members can invoke — is configured at the organization level by an admin.
+
+## What an organization contains
+
+When you sign up for Rift, a personal workspace organization is provisioned for you automatically. The name is derived from your name or email address (for example, "Alex's Workspace"). From that point, you can invite teammates, upgrade your plan, and configure organizational settings to suit your team.
+
+An organization holds:
+
+- **Members** — the people who can use Rift under that workspace, each assigned a role
+- **Billing plan** — the subscription tier that determines which features and usage limits apply
+- **AI model settings** — which providers and models members can access (controlled by provider and model policy)
+- **BYOK keys** — your team's own API keys for OpenAI and Anthropic, used instead of Rift's platform keys
+- **Tool policies** — which built-in and provider-native tools (web search, code execution, etc.) members can invoke
+- **Compliance settings** — Zero Data Retention enforcement and other data controls
+- **Knowledge base** — organization-scoped documents indexed for retrieval-augmented generation across all members
+
+## Creating an organization vs. joining one
+
+**Creating:** Any authenticated (non-anonymous) user can create an organization. Rift automatically provisions a default workspace on first sign-in. You can create up to 10 organizations per account from **Settings → New workspace**.
+
+**Joining:** When an organization admin invites you by email, you receive an invitation link. Clicking it and signing in adds you to that organization. Email verification is required before an invitation can be accepted on Rift's cloud platform.
+
+<Note>
+  Anonymous sessions do not get a default organization. A workspace is provisioned once you sign up for a persistent account.
+</Note>
+
+## Organizations and billing plans
+
+Every organization runs on exactly one billing plan. The plan determines which features are accessible and what usage limits apply. The available plans are:
+
+| Plan | Monthly price | Key capabilities |
+|------|--------------|-----------------|
+| Free | $0 | Core models (Llama), single-member workspace |
+| Plus | $8 | BYOK, provider policy, tool policy, compliance policy, file uploads, expanded usage |
+| Pro | $50 | Higher limits, priority support, verified domains |
+| Scale | $100 | Higher throughput, operational scale |
+| Enterprise | Custom | Directory provisioning, custom onboarding, manual billing |
+| Self-Hosted | — | Unlimited self-managed deployment |
+
+Plan upgrades and downgrades are managed through **Organization settings → Billing**. Enterprise plans are set up by contacting the Rift team directly.
+
+<Tip>
+  Features like BYOK, provider policy, compliance policy, and tool policy all require Plus or higher. If you see an upgrade prompt in organization settings, that feature is gated to a higher plan.
+</Tip>
+
+## What organization admins can configure
+
+Organization owners and admins have access to all settings pages under **Organization settings**. The key areas are:
+
+<CardGroup cols={2}>
+  <Card title="Members & roles" icon="users" href="/organizations/members-roles">
+    Invite teammates, assign roles (owner, admin, or member), revoke access, and manage pending invitations.
+  </Card>
+  <Card title="Bring Your Own Key" icon="key" href="/organizations/byok">
+    Add your organization's OpenAI and Anthropic API keys so Rift routes requests through your own provider accounts.
+  </Card>
+  <Card title="Policies" icon="shield" href="/organizations/policies">
+    Control which AI models and provider tools members can access, and enforce Zero Data Retention across all conversations.
+  </Card>
+  <Card title="Plans & billing" icon="credit-card" href="/billing/plans">
+    View your current plan, manage your Stripe subscription, and see which features are included.
+  </Card>
+</CardGroup>

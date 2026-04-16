@@ -1,0 +1,93 @@
+---
+title: "Local development setup for Rift"
+description: "Set up a local Rift development environment with Bun, Docker, and PostgreSQL. Includes Zero cache, dev server, and all workspace packages in one command."
+---
+
+Rift is a Bun monorepo. Running it locally requires Bun for package management and script execution, and Docker to run PostgreSQL. Once dependencies are installed and the database is running, a single `bun run dev` command starts the app server, the Zero cache, and the Turborepo task runner together.
+
+## Prerequisites
+
+- **Bun v1.2.23 or later** — download from [bun.sh](https://bun.sh)
+- **Docker** — required to run the local PostgreSQL instance
+
+## Setup steps
+
+<Steps>
+  <Step title="Install dependencies">
+    From the repository root, install all workspace packages:
+
+    ```bash
+    bun install
+    ```
+  </Step>
+
+  <Step title="Start PostgreSQL">
+    Start the local Postgres instance using the included Compose file:
+
+    ```bash
+    docker compose -f docker-compose.postgres.yml up -d
+    ```
+
+    This starts PostgreSQL 16 on port 5432 with the default credentials (`rift` / `rift` / `rift`). See [PostgreSQL setup](/self-hosting/database) for details.
+  </Step>
+
+  <Step title="Initialize the database schema">
+    Apply the schema and run Zero migrations:
+
+    ```bash
+    bun run web:db:reset
+    ```
+  </Step>
+
+  <Step title="Configure environment variables">
+    Copy the example environment file and edit it:
+
+    ```bash
+    cp apps/start/.env.example apps/start/.env.local
+    ```
+
+    At minimum, set `BETTER_AUTH_SECRET` to a random string. All other variables have development-friendly defaults in the example file.
+  </Step>
+
+  <Step title="Install the Zero SQLite binary">
+    Zero's cache process requires a native SQLite binary that is not bundled with the npm package. Download it after `bun install`:
+
+    ```bash
+    cd node_modules/@rocicorp/zero-sqlite3 && npm run install
+    ```
+
+    Without this step, the Zero cache will crash on startup. See [troubleshooting](/self-hosting/troubleshooting) if the package path differs on your system.
+  </Step>
+
+  <Step title="Start the dev server">
+    From the repository root:
+
+    ```bash
+    bun run dev
+    ```
+
+    This starts three processes in parallel: the TanStack Start app on port **3000**, the Zero cache on port **4848**, and the Turborepo TUI. Open [http://localhost:3000](http://localhost:3000) in your browser.
+  </Step>
+</Steps>
+
+## Available scripts
+
+### Root workspace
+
+| Script | Description |
+|--------|-------------|
+| `bun run dev` | Start the app server and Zero cache together |
+| `bun run build` | Build all packages for production |
+| `bun run lint` | Run ESLint across all workspace packages |
+| `bun run check` | Run TypeScript type checks across all workspace packages |
+
+### `apps/start/` only
+
+| Script | Description |
+|--------|-------------|
+| `bun run db:reset` | Drop and recreate the database schema, run migrations |
+| `bun run zero:migrate` | Run pending Zero migrations without resetting |
+| `bun run zero:reset` | Reset Zero sync state |
+| `bun run seed:dummy-chats` | Populate the database with test conversations |
+| `bun run test` | Run Vitest tests |
+| `bun run lint:fix` | Run ESLint with auto-fix |

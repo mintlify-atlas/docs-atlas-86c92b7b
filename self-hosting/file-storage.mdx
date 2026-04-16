@@ -1,0 +1,75 @@
+---
+title: "File storage backends: Cloudflare R2 and S3 for Rift"
+description: "Rift supports Cloudflare R2 and any S3-compatible storage for file attachments. Configure UPLOAD_STORAGE_PROVIDER and storage credentials to enable uploads."
+---
+
+Rift stores all file attachments in object storage. Two backends are supported: Cloudflare R2 and any S3-compatible provider, including AWS S3, MinIO, and Backblaze B2. You select the backend with the `UPLOAD_STORAGE_PROVIDER` environment variable and then supply the credentials for that provider.
+
+## Choosing a backend
+
+```bash
+UPLOAD_STORAGE_PROVIDER=cloudflare_r2    # Cloudflare R2
+UPLOAD_STORAGE_PROVIDER=s3_compatible   # Any S3-compatible store
+```
+
+**Cloudflare R2** is the recommended default. R2 has zero egress fees, which matters when users frequently download or preview attached files. It requires a Cloudflare account.
+
+**S3-compatible** covers AWS S3, self-hosted MinIO, Backblaze B2, Railway's managed S3, and any other provider that implements the S3 API. Use this backend if your deployment environment already provides S3-compatible storage or if you prefer a provider other than Cloudflare.
+
+## Cloudflare R2 configuration
+
+Set these variables when `UPLOAD_STORAGE_PROVIDER=cloudflare_r2`:
+
+| Variable             | Description                                                                           |
+|----------------------|---------------------------------------------------------------------------------------|
+| `R2_ACCOUNT_ID`      | Your Cloudflare account ID, found in the Cloudflare dashboard                         |
+| `R2_ACCESS_KEY_ID`   | R2 API token access key ID                                                            |
+| `R2_SECRET_ACCESS_KEY` | R2 API token secret                                                                 |
+| `R2_BUCKET_NAME`     | Name of the R2 bucket to store files in                                               |
+| `R2_PUBLIC_BASE_URL` | Public URL prefix for the bucket, e.g. `https://assets.yourdomain.com`               |
+
+```bash
+UPLOAD_STORAGE_PROVIDER=cloudflare_r2
+R2_ACCOUNT_ID=abc123
+R2_ACCESS_KEY_ID=your-access-key
+R2_SECRET_ACCESS_KEY=your-secret-key
+R2_BUCKET_NAME=rift-attachments
+R2_PUBLIC_BASE_URL=https://assets.yourdomain.com
+```
+
+## S3-compatible configuration
+
+Set these variables when `UPLOAD_STORAGE_PROVIDER=s3_compatible`:
+
+| Variable               | Description                                                                                            |
+|------------------------|--------------------------------------------------------------------------------------------------------|
+| `S3_ENDPOINT`          | Full URL of the S3 endpoint, e.g. `https://s3.us-east-1.amazonaws.com`                                |
+| `S3_ACCESS_KEY_ID`     | Access key ID                                                                                          |
+| `S3_SECRET_ACCESS_KEY` | Secret access key                                                                                      |
+| `S3_BUCKET_NAME`       | Bucket name                                                                                            |
+| `S3_REGION`            | Region string (defaults to `auto`)                                                                     |
+| `S3_PUBLIC_BASE_URL`   | Optional. Public URL prefix for the bucket. If omitted, files are served via a signed proxy at `/api/files/object` |
+
+```bash
+UPLOAD_STORAGE_PROVIDER=s3_compatible
+S3_ENDPOINT=https://s3.us-east-1.amazonaws.com
+S3_ACCESS_KEY_ID=your-access-key
+S3_SECRET_ACCESS_KEY=your-secret-key
+S3_BUCKET_NAME=rift-attachments
+S3_REGION=us-east-1
+S3_PUBLIC_BASE_URL=https://your-bucket.s3.amazonaws.com
+```
+
+### File serving without a public URL
+
+If you omit `S3_PUBLIC_BASE_URL`, Rift serves files through its own backend at `/api/files/object`. Requests to this endpoint are authenticated and files are proxied from the bucket. This is useful when your bucket is private and you do not want to expose a public URL — but it routes all file traffic through the Rift server, which may affect performance and bandwidth costs.
+
+## Provider recommendations
+
+| Use case | Recommendation |
+|----------|----------------|
+| Lowest egress cost | Cloudflare R2 (zero egress fees) |
+| AWS-native deployment | AWS S3 with `s3_compatible` backend |
+| Self-hosted / air-gapped | MinIO with `s3_compatible` backend |
+| Low-cost alternative | Backblaze B2 with `s3_compatible` backend |
+| Railway deployment | Railway managed S3 with `s3_compatible` backend |

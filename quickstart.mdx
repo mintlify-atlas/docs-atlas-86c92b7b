@@ -1,80 +1,90 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with Rift: account setup to first conversation"
+description: "Learn how to create your Rift account, set up a workspace, configure AI models, and start your first conversation in four simple steps."
 ---
 
-## Get started in three steps
+Rift is available as a hosted service at [rift.mx](https://rift.mx) or as a self-hosted deployment you run on your own infrastructure. This guide walks you through the hosted path. If you want to run Rift yourself, start with the [self-hosting overview](/self-hosting/overview).
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Create your account">
+    Go to [rift.mx](https://rift.mx) and sign up for an account. Rift uses email-based authentication — enter your email, verify it, and you will land in the app.
 
-### Step 1: Set up your local environment
+    <Tip>
+      If your team is already on Rift, ask an admin to send you an invitation link instead. Accepting an invitation takes you directly into the organization's workspace.
+    </Tip>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    **Self-hosting alternative:** If you are deploying Rift yourself, follow the [Railway deployment guide](/self-hosting/railway) or the [local development guide](/self-hosting/local-development) first, then return here once your instance is running.
+  </Step>
 
-### Step 2: Deploy your changes
+  <Step title="Create or join an organization">
+    Rift organizes users into **organizations** — shared workspaces where members share model access, policies, and conversation context.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    After signing up, you can:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    - **Create a new organization** — give it a name and invite your teammates.
+    - **Join an existing organization** — accept an invitation from an admin.
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    Admins control which models and tools are available to members, set BYOK keys, and enforce compliance flags like Zero Data Retention. See [Organizations overview](/organizations/overview) for details on roles and permissions.
 
-### Step 3: Go live
+    <Info>
+      You can belong to multiple organizations. Switch between them from the workspace switcher in the sidebar.
+    </Info>
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Configure AI models">
+    Rift connects to models from OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, Alibaba, MiniMax, Moonshot, and more. The model catalog is available to all members of your organization.
 
-## Next steps
+    **Using Rift's built-in access:** Select any model from the catalog in the thread composer. No additional configuration is required on plans that include model access.
 
-Now that you have your docs running, explore these key features:
+    **Bring your own API key (BYOK):** If your organization has existing provider API keys, admins can configure them under **Organization settings → API keys**. BYOK keys are applied at the organization level — all members route through your keys automatically. See [BYOK](/organizations/byok) for setup instructions.
+
+    **Restricting models:** Admins can limit which providers and models are available to members using [model policies](/organizations/policies). This is useful for cost control or compliance requirements.
+
+    <Note>
+      Some models support Zero Data Retention (ZDR), which ensures requests are never stored or used for provider training. ZDR is flagged per model in the catalog and can be enforced org-wide via compliance policy.
+    </Note>
+  </Step>
+
+  <Step title="Start a chat thread">
+    Click **New thread** in the sidebar to open a fresh conversation. Select a model from the model picker in the composer, type your message, and press **Send**.
+
+    **Branching:** At any point in a conversation, you can fork from any message to explore an alternative. Click the branch icon on a message to create a new branch from that point. Rift resolves branches deterministically — you can always navigate back to any previous path without losing your history. Learn more in [Chat branches](/features/chat-branches).
+
+    **Regenerating responses:** Click the regenerate icon on any assistant message to request a new response. This creates a sibling branch automatically so neither response is lost.
+
+    <Tip>
+      Use branching to compare responses across different models. Start a thread, get a response from one model, then branch and switch to a different model for the same prompt.
+    </Tip>
+  </Step>
+
+  <Step title="Upload files for context">
+    Rift supports file attachments directly in the chat composer. Click the attachment icon and select a file — supported formats include PDF, HTML, XML, Office documents (`.docx`, `.xlsx`, `.pptx`), OpenDocument formats, and CSV.
+
+    When you attach a file, Rift:
+
+    1. Sends the file to the markdown conversion pipeline (powered by a Cloudflare Worker).
+    2. Stores the converted markdown alongside your message.
+    3. Indexes the content in Qdrant for vector retrieval.
+
+    On subsequent messages in the same thread, Rift can retrieve relevant chunks from your attachments and include them in the model's context automatically.
+
+    See [File attachments](/features/file-attachments) for supported formats, size limits, and retrieval behavior.
+  </Step>
+</Steps>
+
+## What to explore next
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Chat branches" icon="code-branch" href="/features/chat-branches">
+    Learn how Rift's deterministic branch model works and how to navigate conversation trees.
+  </Card>
+  <Card title="AI providers" icon="brain" href="/features/ai-providers">
+    See the full model catalog, per-model capabilities, and reasoning effort settings.
+  </Card>
+  <Card title="Organizations & roles" icon="users" href="/organizations/overview">
+    Set up your team workspace, invite members, and configure access policies.
+  </Card>
+  <Card title="Self-hosting" icon="server" href="/self-hosting/overview">
+    Deploy Rift on Railway or your own infrastructure with full data control.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

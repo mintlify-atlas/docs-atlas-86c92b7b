@@ -1,0 +1,71 @@
+---
+title: "Chat branches: explore alternatives without losing context"
+description: "Rift's nested chat branch system lets you fork any message to explore different responses while preserving your full conversation history."
+---
+
+Every message in a Rift conversation sits on a branch. You can fork any user message — or ask for a new AI response to an existing one — and Rift will track both paths independently. Your original conversation is never overwritten; you simply switch between branches to compare approaches, undo a direction, or pick the best response. This makes it safe to experiment freely without losing the thread of a productive conversation.
+
+## What branches are
+
+A branch is created whenever you edit a sent message or regenerate an AI response. Instead of replacing the original, Rift creates a sibling: a new version of that message that shares the same parent but follows its own path from that point forward. All siblings coexist in the conversation tree, and you can navigate between them at any time.
+
+<CardGroup cols={2}>
+  <Card title="Edit any message" icon="pen-to-square">
+    Editing a user message creates a new branch from that point. The original message and its AI response remain accessible on the previous branch.
+  </Card>
+  <Card title="Regenerate responses" icon="rotate-right">
+    Asking the AI to try again creates a sibling response under the same user message. Both versions are preserved and switchable.
+  </Card>
+  <Card title="Unlimited depth" icon="sitemap">
+    Branches can be nested arbitrarily deep. You can fork a branch of a branch to explore multiple levels of alternative paths.
+  </Card>
+  <Card title="Non-destructive by design" icon="shield-check">
+    No message is ever deleted when you branch. Every prior version remains part of the conversation history and can be revisited.
+  </Card>
+</CardGroup>
+
+## Creating a branch
+
+<Steps>
+  <Step title="Hover over a message">
+    Move your cursor over any user message in the conversation. Action buttons will appear alongside the message.
+  </Step>
+  <Step title="Click Edit or Regenerate">
+    - **Edit** — opens the message for in-place editing. Submitting the edit creates a new user branch from that point.
+    - **Regenerate** — available on AI responses. Requesting a new response creates a sibling AI message under the same user message.
+  </Step>
+  <Step title="Switch between branches">
+    Once multiple branches exist at a point in the conversation, navigator arrows appear next to the relevant message. Click the arrows to move between siblings. The conversation below updates to reflect the selected branch.
+  </Step>
+</Steps>
+
+<Note>
+  Only messages on the current canonical path can be edited. If you want to edit a message on a branch that is not currently selected, switch to that branch first using the navigator arrows.
+</Note>
+
+## How Rift resolves the canonical branch
+
+At any point in the conversation tree where siblings exist, Rift needs to decide which branch to display as the "main" thread. This resolution is deterministic: your explicit selection is always honored, and when no selection has been made, Rift falls back to a stable sort order based on branch index, creation time, and message ID.
+
+This means the active conversation is predictable — the same inputs always produce the same result, across all connected clients and page reloads. Your explicit branch selections are stored as part of the conversation state so they persist across sessions.
+
+<Tip>
+  If you navigate to a non-canonical branch, Rift automatically updates the branch selection path from the root to that message, making it the new active thread.
+</Tip>
+
+## Conflict handling
+
+Rift prevents conflicting edits through two mechanisms:
+
+**Edit scope** — only messages on the currently active canonical path can be edited. Editing a hidden sibling from stale UI state is blocked, which keeps the branch tree consistent regardless of how many browser tabs or team members are viewing the same conversation.
+
+**Branch-level CAS** — branch selection updates use compare-and-swap (CAS) semantics. If two clients attempt to switch branches at the same point simultaneously, one wins and the other sees the updated state before proceeding. This ensures the canonical path is always internally consistent, even in collaborative contexts.
+
+<CardGroup cols={2}>
+  <Card title="Organization policies" icon="building" href="/organizations/policies">
+    Admins can configure which models are available for all conversations, including branched ones.
+  </Card>
+  <Card title="Stream resumability" icon="wifi" href="/features/stream-resumability">
+    AI responses resume from where they left off after a network drop, even mid-branch.
+  </Card>
+</CardGroup>

@@ -1,0 +1,65 @@
+---
+title: "Stream resumability: reconnect to in-progress AI responses"
+description: "Rift's Redis-backed stream resume system lets you reconnect to an active AI generation after a network drop with no lost output and no duplicate requests."
+---
+
+When an AI model generates a long response, it streams the output token by token. If your network drops mid-generation — on a mobile connection, through a VPN, or because a browser tab briefly lost focus — a naive implementation would either show a blank response when you reconnect or trigger a redundant second request. Rift avoids both problems with a built-in stream resumability layer: the generation continues server-side while you are disconnected, and when your connection is restored, Rift replays what you missed and resumes the live stream from the current position.
+
+## How it works from a user perspective
+
+You do not need to do anything to take advantage of stream resumability. When you send a message and an AI response starts streaming:
+
+1. If your connection drops, the response continues generating on Rift's servers.
+2. When you reconnect (or reload the tab), Rift detects the in-progress stream and replays all output generated since you disconnected.
+3. The response continues streaming from the live position — no restart, no duplicate request, no lost content.
+
+If the generation has already finished by the time you reconnect, you simply see the completed response.
+
+## Redis backing
+
+Stream resumability is implemented using a combination of Redis pub/sub and the `resumable-stream` library. Each active generation is stored under a per-user, per-thread key in Redis with the following structure:
+
+<CardGroup cols={2}>
+  <Card title="Active stream registry" icon="database">
+    Redis tracks which stream is active for each user and thread. A new request automatically supersedes any prior active stream for the same thread.
+  </Card>
+  <Card title="Pub/sub replay" icon="rotate-right">
+    Output chunks are published to a Redis channel as they are generated. Reconnecting clients subscribe to the channel and receive a replay of buffered chunks before catching up to the live position.
+  </Card>
+  <Card title="Stop signal broadcast" icon="stop">
+    When a user cancels a generation, a stop signal is published to a Redis channel (`chat:stop:v1`). All Rift instances subscribed to that stream receive the signal immediately and terminate the generation — even if the cancellation came from a different server instance.
+  </Card>
+  <Card title="Multi-instance safe" icon="server">
+    Because coordination happens through Redis, stream resumability works correctly across horizontally scaled deployments. Any Rift instance can serve the resume request, not just the one that started the generation.
+  </Card>
+</CardGroup>
+
+## Stream TTL
+
+Active streams are tracked in Redis with a time-to-live of **5 minutes** (`ACTIVE_STREAM_TTL_SECONDS = 5 * 60`). If a generation is still running after 5 minutes without any client connected, the stream record expires and a reconnecting client will not be able to resume it. In practice, AI responses complete well within this window; the TTL exists as a safety bound to prevent stale stream records from accumulating.
+
+## Local in-memory fallback
+
+For development environments and self-hosted setups that do not include Redis, Rift includes a local in-memory fallback. When `VITE_DISABLE_REDIS=true` is set, resumable streams are held in process memory rather than Redis.
+
+<Note>
+  The in-memory fallback works correctly for single-instance deployments but does not support multi-instance coordination. Stop signals and resume requests will only work if they reach the same server process that started the generation. For production deployments with multiple instances, Redis is required.
+</Note>
+
+The in-memory buffer stores up to **256,000 characters** of streamed output (`LOCAL_RESUME_MAX_BUFFER_CHARS = 256_000`). Once this limit is reached, the buffer is marked as non-replayable from the start, but the live stream continues uninterrupted.
+
+## Configuration
+
+| Variable | Description |
+|----------|-------------|
+| `REDIS_URL` | Connection URL for the Redis instance. Required in production when `VITE_DISABLE_REDIS` is not set to `true`. |
+| `VITE_DISABLE_REDIS` | Set to `true` to use the in-memory fallback. Intended for local development and single-instance self-hosted setups. |
+
+<CardGroup cols={2}>
+  <Card title="Set up Redis" icon="database" href="/self-hosting/redis">
+    Deploy and configure Redis for your self-hosted Rift instance.
+  </Card>
+  <Card title="Environment variables" icon="sliders" href="/self-hosting/environment-variables">
+    Full reference for all environment variables, including Redis configuration.
+  </Card>
+</CardGroup>

@@ -1,0 +1,89 @@
+---
+title: "Bring Your Own Key: use your own AI provider API keys"
+description: "Configure your own OpenAI and Anthropic API keys in Rift to use your existing provider contracts, avoid markups, and maintain full billing control."
+---
+
+Bring Your Own Key (BYOK) lets your organization supply its own API keys for supported AI providers. When a BYOK key is configured, Rift routes all requests to that provider through your key rather than Rift's platform key. This means your organization controls the billing relationship with the provider directly, uses any contracted rate or agreement you have in place, and ensures that your data flows through your own provider account.
+
+BYOK is available on the **Plus plan and above**.
+
+## Supported providers
+
+Rift currently supports BYOK for two providers:
+
+| Provider | Key type |
+|----------|----------|
+| **OpenAI** | OpenAI API key (`sk-...`) |
+| **Anthropic** | Anthropic API key (`sk-ant-...`) |
+
+When a BYOK key is configured for a provider, all models from that provider in the catalog are served through your key for all members of the organization.
+
+## Adding a BYOK key
+
+<Steps>
+  <Step title="Open BYOK settings">
+    Go to **Organization settings → Bring Your Own Key**. You must be an organization owner or admin.
+  </Step>
+  <Step title="Select a provider">
+    Choose **OpenAI** or **Anthropic** from the list of supported providers.
+  </Step>
+  <Step title="Paste your API key">
+    Paste the API key for that provider into the input field. Rift validates that the key is non-empty before saving.
+  </Step>
+  <Step title="Save">
+    Click **Save**. Rift encrypts and stores the key. The provider's status indicator updates to show that a key is configured.
+  </Step>
+</Steps>
+
+You can add keys for both providers independently. Adding or removing a key for one provider has no effect on the other.
+
+## Removing a BYOK key
+
+To remove a provider key, open **Organization settings → Bring Your Own Key**, find the provider, and click **Remove**. Rift deletes the stored key immediately. Subsequent requests to that provider fall back to Rift's platform key, if one is configured for your plan.
+
+## Security
+
+- **Encrypted at rest:** Rift encrypts BYOK keys before writing them to the database. The plaintext key is never logged or exposed after it is saved.
+- **Not returned to the client:** The API key value is never sent back to the browser. The settings page only shows whether a key is currently configured (a boolean status), not the key itself.
+- **Scoped to your organization:** Keys are associated with a specific organization. Members of other organizations cannot access or use your keys.
+
+## Zero Data Retention (ZDR)
+
+BYOK is the mechanism that enables Zero Data Retention for your organization. When you use your own OpenAI or Anthropic key:
+
+- Your prompts and completions are sent directly to the provider under your account's terms.
+- Rift does not proxy or store the model inputs and outputs through its own AI infrastructure.
+- Providers like OpenAI and Anthropic offer ZDR agreements to enterprise customers, which means they do not use your data for model training.
+
+Once a BYOK key is set, you can enable the **Require ZDR** compliance setting to hide any model in the catalog that does not carry ZDR status, enforcing compliance across all members automatically.
+
+<Tip>
+  ZDR status is tracked per model in the catalog. Enabling **Require ZDR** in compliance settings filters the visible model list to only ZDR-compliant models — no additional steps are needed after enabling BYOK.
+</Tip>
+
+## How BYOK interacts with model policies
+
+BYOK keys and model policies work together:
+
+- **Without a BYOK key:** Only models available under Rift's platform key are accessible for that provider.
+- **With a BYOK key:** All models for that provider become accessible (subject to any model allowlist or blocklist you have configured in provider policy).
+- **Model policy still applies:** Even with a BYOK key, the organization's model and provider policy controls which models appear in the catalog for members. Restricting a provider in policy hides its models regardless of whether a BYOK key is set.
+
+<Note>
+  BYOK requires the Plus plan or higher. If your organization is on the Free plan, the BYOK settings page will prompt you to upgrade.
+</Note>
+
+<CardGroup cols={2}>
+  <Card title="Organization policies" icon="shield" href="/organizations/policies">
+    Configure model access rules and Zero Data Retention enforcement alongside your BYOK keys.
+  </Card>
+  <Card title="AI providers catalog" icon="cpu" href="/features/ai-providers">
+    See which models are available from each provider and their ZDR status.
+  </Card>
+  <Card title="Plans & billing" icon="credit-card" href="/billing/plans">
+    BYOK is available on Plus and above. Compare plan features.
+  </Card>
+  <Card title="Organization overview" icon="building" href="/organizations/overview">
+    Understand how BYOK fits into the broader organization configuration.
+  </Card>
+</CardGroup>

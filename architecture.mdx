@@ -1,0 +1,108 @@
+---
+title: "How Rift's sync-first architecture works"
+description: "Explore Rift's technical architecture: Zero sync engine, multi-provider AI routing, Redis stream resumability, and real-time collaborative state."
+---
+
+Rift is built around a sync-first data model. Instead of loading chat state from API calls on demand, the client maintains a local replica of the relevant data that is kept in sync with the server in real time by Rocicorp Zero. This means the UI is always reading from local state — page loads are instant, navigation has no spinner, and updates from other sessions appear immediately. The AI streaming layer sits on top of this foundation, with Redis providing continuity across reconnections.
+
+## Key architectural components
+
+<CardGroup cols={2}>
+  <Card title="Rocicorp Zero" icon="bolt" href="/self-hosting/database">
+    Sync engine that replicates server state to the client in real time. All reads come from a local SQLite cache — no per-request API calls for existing data.
+  </Card>
+  <Card title="Vercel AI SDK" icon="brain" href="/features/ai-providers">
+    Multi-provider streaming primitives used by the model gateway to send requests to OpenAI, Anthropic, Google, and other providers with a unified interface.
+  </Card>
+  <Card title="Redis stream resumability" icon="rotate" href="/features/stream-resumability">
+    In-progress AI streams are written to Redis as they arrive. Clients that disconnect mid-stream can reconnect and resume from where they left off.
+  </Card>
+  <Card title="Deterministic branch resolution" icon="code-branch" href="/features/chat-branches">
+    Chat history is an immutable message tree. A resolver walks the tree using stored branch selections to produce the canonical conversation path without server involvement.
+  </Card>
+</CardGroup>
+
+## Sync-first design with Rocicorp Zero
+
+Traditional chat applications load conversation history from the server each time you open a thread. Rift works differently: Rocicorp Zero maintains a local SQLite cache on the client that is kept synchronized with PostgreSQL on the server. When you open a thread, the data is already local.
+
+This produces three user-visible properties:
+
+- **Instant navigation** — switching between threads requires no network round-trip.
+- **Real-time collaboration** — a teammate's message appears in your view the moment it is written to the database, without polling.
+- **Offline resilience** — you can read existing conversations without an active connection.
+
+The Zero cache runs on a separate process (port 4848 in development) that manages replication from PostgreSQL and serves the client over a WebSocket connection. Schema migrations run through Zero's own migration tooling (`bun run zero:migrate`).
+
+## Multi-provider AI routing
+
+The AI catalog is a static registry of every supported model, indexed by a stable catalog ID (e.g. `anthropic/claude-sonnet-4.6`, `openai/gpt-5.4`). Each catalog entry records the model's capabilities, supported reasoning effort levels, provider-specific options, and the list of route providers it can reach through.
+
+When a chat request arrives, the `ChatOrchestratorService` resolves the catalog entry for the requested model ID, applies organization policy, selects the route provider, and hands the request to the `ModelGatewayService`. The gateway translates the request into the correct provider SDK call using the Vercel AI SDK and streams the response back.
+
+**BYOK routing:** If the organization has configured a BYOK key for a provider, the gateway routes through that key. If not, requests go through Rift's default provider access. The routing decision is made per-request inside the orchestrator without any change to the calling code.
+
+**Provider tools:** Each model entry in the catalog pins the native provider tools it supports (for example, Anthropic's `web_search_20260209` and `code_execution_20260120`). Tool availability is also gated by organization policy, so admins can disable specific tools for all members.
+
+**ZDR compliance:** When an organization requires Zero Data Retention, the orchestrator injects the appropriate provider-level options (e.g. `zeroDataRetention: true` on the Vercel AI Gateway options) before dispatching the request, unless the request is already using a BYOK key (which bypasses gateway-level ZDR controls).
+
+## Stream resumability with Redis
+
+AI model responses arrive as a stream of token chunks. Rift writes each chunk to a Redis stream keyed by the request ID as it arrives. The client reads from this stream while the generation is in progress.
+
+If the client disconnects — network drop, tab close, page reload — the server continues writing to Redis. When the client reconnects, it requests a resume from the last chunk it received. The server replays the buffered chunks from Redis and then continues forwarding live output. Once the stream completes or expires, the Redis entry is cleaned up.
+
+This behavior is managed by the `StreamResumeService`, which tracks the lifecycle of each stream: active, resumable, and expired states. See [Stream resumability](/features/stream-resumability) for the full reconnection behavior and timeout settings.
+
+## Chat branch model
+
+Rift stores chat messages as a tree, not a flat list. Each message has a `parentMessageId` that defines its position in the tree. When you edit a message or regenerate a response, Rift creates a new sibling message rather than overwriting the original.
+
+The canonical conversation path — the sequence of messages shown in the UI — is computed by `resolveCanonicalBranch`, a deterministic function that walks the tree from root to leaf using a stored `activeChildByParent` map. This map records which child is selected at each branch point. When no selection exists for a branch point, the resolver falls back to the oldest sibling by `(branchIndex, createdAt, messageId)`.
+
+This design means:
+
+- **No data is ever deleted** — edits and regenerations always create new branches.
+- **Branch state is portable** — the `activeChildByParent` map is all that is needed to reconstruct any view of the conversation.
+- **Conflicts are handled deterministically** — if two clients diverge, the resolver applies a stable sort to produce the same result on both sides.
+
+See [Chat branches](/features/chat-branches) for the user-facing behavior.
+
+## Monorepo structure
+
+Rift is a Bun + Turborepo monorepo with the following top-level layout:
+
+```
+rift/
+├── apps/
+│   └── start/              # Primary Rift web app (TanStack Start + Vite)
+│       └── src/
+│           ├── lib/
+│           │   ├── backend/    # Effect services: chat, billing, auth, access control
+│           │   └── shared/     # AI catalog, chat contracts, branch resolver
+│           └── routes/         # TanStack Router file-based routes
+├── packages/
+│   ├── ui/                 # Shared React component library
+│   ├── utils/              # Shared utility functions
+│   ├── chat-scroll/        # Chat scrolling primitives
+│   └── tailwind-config/    # Shared Tailwind CSS v4 configuration
+└── workers/
+    └── markdown-converter/ # Cloudflare Worker: converts uploaded files to markdown
+```
+
+The backend services in `apps/start/src/lib/backend/` are written with [Effect](https://effect.website/), which provides typed error handling, dependency injection, and structured concurrency. Route handlers stay thin by delegating to services like `ChatOrchestratorService`, `ModelGatewayService`, and `StreamResumeService`.
+
+## Data flow: request to response
+
+The following describes how a chat message travels from the user's browser to the AI model and back.
+
+1. **User submits a message** — the TanStack Start route handler receives the request and calls `ChatOrchestratorService.streamChat`.
+2. **Policy and quota checks** — the orchestrator verifies the user's access policy, checks rate limits, and validates the model against organization policy via `ModelPolicyService`.
+3. **Message persistence** — the user message is written to PostgreSQL through `MessageStoreService` and immediately becomes visible to all clients via Zero sync.
+4. **Model gateway dispatch** — `ModelGatewayService` selects the route provider (direct API, Vercel AI Gateway, or BYOK key), applies provider-specific options (reasoning effort, ZDR flags, tool configuration), and opens a streaming connection to the AI provider using the Vercel AI SDK.
+5. **Stream buffering** — each token chunk is written to a Redis stream by `StreamResumeService` and forwarded to the client over the HTTP response stream.
+6. **Completion** — when the stream finishes, the assistant message is written to PostgreSQL, Zero syncs it to all connected clients, the Redis buffer is marked complete, and usage is settled via `WorkspaceUsageSettlementService`.
+
+<Note>
+  For self-hosted deployments, all infrastructure components (PostgreSQL, Redis, Qdrant, the Cloudflare Worker) are configurable. See the [self-hosting overview](/self-hosting/overview) for infrastructure requirements and the [environment variables reference](/self-hosting/environment-variables) for configuration options.
+</Note>

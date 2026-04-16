@@ -1,0 +1,65 @@
+---
+title: "Self-hosting Rift on your own infrastructure"
+description: "Deploy Rift on your own servers using the Railway one-click template or a custom setup. Full AGPL-3.0 open source with enterprise licensing available."
+---
+
+Self-hosting Rift gives you full ownership of the deployment: your data stays in your database, your files stay in your storage bucket, and your team's AI usage never touches Rift's cloud infrastructure. You can point a custom domain at your instance, tune every environment variable, and run without any usage quotas or billing dependencies. Rift's core is open source under AGPL-3.0, so you can inspect and modify everything.
+
+## What self-hosting gives you
+
+- **Data control** — PostgreSQL, Redis, and file storage run in your own environment. No conversation data leaves your infrastructure.
+- **Custom domains** — point any domain or subdomain at your instance. Authentication cookies and Zero sync endpoints are configured around your origin.
+- **No usage quotas** — setting `VITE_APP_INSTANCE_MODE=self_hosted` disables all quota enforcement and removes the Stripe billing surface entirely.
+- **Full configurability** — every feature, from embeddings and vector retrieval to organization BYOK keys, is controlled via environment variables.
+
+## Deployment options
+
+<CardGroup cols={2}>
+  <Card title="Railway" icon="train" href="/self-hosting/railway">
+    Deploy with one click using the official Railway template. PostgreSQL, Redis, and the app server are provisioned and wired together automatically. Recommended for most self-hosters.
+  </Card>
+  <Card title="Custom infrastructure" icon="server" href="/self-hosting/environment-variables">
+    Bring your own server, database, and cache. Use the environment variables reference to configure every component manually. Suitable when you need full control over hosting providers or have existing infrastructure.
+  </Card>
+</CardGroup>
+
+## Required infrastructure
+
+A Rift instance needs the following services. Railway's template provisions all of them automatically; for custom deployments you bring each one.
+
+| Service | Purpose | Required |
+|---|---|---|
+| App server (Node/Bun) | Runs the TanStack Start application and Zero cache | Yes |
+| PostgreSQL | Primary database for messages, users, organizations, and Zero sync state | Yes |
+| Redis | Stream resumability and rate limiting | Recommended |
+| Cloudflare Worker | Converts uploaded files (PDF, Office, HTML, CSV) to markdown | Required for file attachments |
+| Qdrant | Vector store for attachment-based RAG | Required when embeddings are enabled |
+| Cloudflare R2 or S3-compatible storage | Object storage for uploaded files | Required for file attachments |
+
+<Note>
+  Redis can be disabled by setting `VITE_DISABLE_REDIS=true`, which falls back to an in-memory stream buffer. This is only suitable for single-process development environments — do not use it in production.
+</Note>
+
+## Instance mode and self_hosted behavior
+
+Rift supports two instance modes, controlled by the `VITE_APP_INSTANCE_MODE` environment variable:
+
+- **`cloud`** — the default mode used by rift.mx. Enables Stripe billing, anonymous users, and per-workspace usage quotas.
+- **`self_hosted`** — removes Stripe, disables anonymous user access, and turns off all quota limits for every organization. Use this for any self-hosted deployment.
+
+Always set `VITE_APP_INSTANCE_MODE=self_hosted` on your instance. Running in `cloud` mode without the corresponding Stripe and billing configuration will cause errors.
+
+## Licensing
+
+The core Rift platform is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. The enterprise surface under `apps/start/src/routes/(ee)` and `apps/start/src/ee` is covered by a separate commercial license. If you need access to enterprise features on a self-hosted instance, contact the Rift team.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Deploy on Railway" icon="train" href="/self-hosting/railway">
+    One-click deploy with managed PostgreSQL and Redis.
+  </Card>
+  <Card title="Environment variables" icon="sliders" href="/self-hosting/environment-variables">
+    Complete reference for every configuration option.
+  </Card>
+</CardGroup>

@@ -1,0 +1,117 @@
+---
+title: "Troubleshooting common Rift self-hosting issues"
+description: "Solutions to common problems when self-hosting Rift: Zero SQLite binary errors, port conflicts, database connection failures, and Redis configuration issues."
+---
+
+Most issues encountered when setting up a self-hosted Rift instance fall into a small set of categories: missing native binaries, port conflicts, misconfigured environment variables, or services that are not yet running. The sections below cover the most common problems and how to resolve them.
+
+<AccordionGroup>
+  <Accordion title='"Could not locate the bindings file" (Zero crash)'>
+    Zero's cache process requires a native `better_sqlite3.node` binary that is not downloaded automatically by `bun install`. If you see this error in the terminal after running `bun run dev`, the binary is missing.
+
+    **Fix:** Run the install script for the Zero SQLite package:
+
+    ```bash
+    cd node_modules/@rocicorp/zero-sqlite3 && npm run install
+    ```
+
+    If `node_modules/@rocicorp/zero-sqlite3` does not exist at that path, look under the Bun-specific path:
+
+    ```bash
+    cd "node_modules/.bun/@rocicorp+zero-sqlite3@<version>/node_modules/@rocicorp/zero-sqlite3" && npm run install
+    ```
+
+    Replace `<version>` with the version string shown in your `bun.lock` file. After the binary downloads, restart `bun run dev`.
+  </Accordion>
+
+  <Accordion title="Port already in use">
+    Rift uses three ports by default:
+
+    | Port | Service |
+    |------|---------|
+    | `3000` | TanStack Start app server |
+    | `4848` | Zero cache |
+    | `5432` | PostgreSQL |
+
+    If any of these ports are taken by another process, the corresponding service will fail to start.
+
+    **Fix:** Identify and stop the conflicting process, or update the port in the relevant config file. The app port is configured in `apps/start/` Vite config, the Zero cache port is in the Zero configuration, and the Postgres port can be changed in `docker-compose.postgres.yml` (update `ZERO_UPSTREAM_DB` accordingly).
+  </Accordion>
+
+  <Accordion title="Database connection errors">
+    If the app fails to start or you see connection-refused errors related to Postgres, the database container is likely not running.
+
+    **Fix:** Check the container status:
+
+    ```bash
+    docker compose -f docker-compose.postgres.yml ps
+    ```
+
+    If the container is stopped or not listed, start it:
+
+    ```bash
+    docker compose -f docker-compose.postgres.yml up -d
+    ```
+
+    If the container is running but connections are still failing, confirm that `ZERO_UPSTREAM_DB` in your `.env.local` matches the credentials in `docker-compose.postgres.yml` (default: `postgresql://rift:rift@localhost:5432/rift`).
+  </Accordion>
+
+  <Accordion title="Redis connection errors">
+    If you see Redis connection errors in the server logs, either `REDIS_URL` is not set, the value is incorrect, or the Redis server is unreachable.
+
+    **Fix:** Verify that `REDIS_URL` is set correctly in `apps/start/.env.local`:
+
+    ```bash
+    REDIS_URL=redis://<host>:<port>
+    ```
+
+    For local development, if you do not have a Redis instance running, disable Redis to use the in-memory fallback:
+
+    ```bash
+    VITE_DISABLE_REDIS=true
+    ```
+
+    <Warning>
+      The in-memory fallback is for development only. Do not use `VITE_DISABLE_REDIS=true` in production — stream resumability will not work across server restarts.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="File uploads failing">
+    If file uploads return errors or attachments do not appear after uploading, the Cloudflare markdown converter worker is likely not configured.
+
+    **Fix:** Run the setup script to deploy the worker and generate credentials:
+
+    ```bash
+    bun setup:markdown-worker
+    ```
+
+    Then add the output values to `apps/start/.env.local`:
+
+    ```bash
+    CF_MARKDOWN_WORKER_URL=https://your-worker.your-subdomain.workers.dev
+    CF_MARKDOWN_WORKER_TOKEN=your-generated-token
+    ```
+
+    Also verify that `UPLOAD_STORAGE_PROVIDER` is set and that the corresponding storage credentials (`R2_*` or `S3_*`) are correct. See [file storage setup](/self-hosting/file-storage) for details.
+  </Accordion>
+
+  <Accordion title="Embeddings or RAG not working">
+    If file content is not being searched during chat, or you see errors related to Qdrant, there is a mismatch between the `VITE_ENABLE_EMBEDDING` flag and your Qdrant configuration.
+
+    **Fix:** If you intend to use RAG, ensure `QDRANT_URL` is set and the Qdrant instance is reachable:
+
+    ```bash
+    VITE_ENABLE_EMBEDDING=true
+    QDRANT_URL=https://your-cluster.qdrant.io
+    QDRANT_API_KEY=your-api-key   # if authentication is enabled
+    ```
+
+    If you do not want to run a vector store, disable embeddings entirely:
+
+    ```bash
+    VITE_ENABLE_EMBEDDING=false
+    ```
+
+    With embeddings disabled, file uploads and markdown conversion still work — only the vector indexing and retrieval steps are skipped. See [vector store setup](/self-hosting/vector-store) for more detail.
+  </Accordion>
+</AccordionGroup>

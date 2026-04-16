@@ -1,0 +1,75 @@
+---
+title: "PostgreSQL database setup for self-hosted Rift"
+description: "Rift uses PostgreSQL as its primary database. Learn how to set up, configure, and connect your PostgreSQL instance for a self-hosted deployment."
+---
+
+Rift uses PostgreSQL as its only persistent data store. Every user account, chat conversation, organization record, and Zero sync checkpoint is written to Postgres. You need a running PostgreSQL 16 instance before the app can start, and the connection string must be provided via the `ZERO_UPSTREAM_DB` environment variable.
+
+## Connection string
+
+Set `ZERO_UPSTREAM_DB` to a standard PostgreSQL connection string:
+
+```bash
+ZERO_UPSTREAM_DB=postgresql://<user>:<password>@<host>:<port>/<database>
+```
+
+Zero's server adapter uses this connection for all reads and writes, including its logical replication slot for real-time sync. The database user must have permission to create replication slots and to run DDL statements during migrations.
+
+<Warning>
+  Zero requires `wal_level=logical` on the PostgreSQL server. The default `replica` level is not sufficient. The Docker Compose file below sets this automatically; configure it manually on managed providers.
+</Warning>
+
+## Docker quick start
+
+For local development, use the included Compose file to start a preconfigured Postgres instance:
+
+```bash
+docker compose -f docker-compose.postgres.yml up -d
+```
+
+This starts PostgreSQL 16 on port **5432** with the following default credentials:
+
+| Setting  | Value  |
+|----------|--------|
+| Database | `rift` |
+| Username | `rift` |
+| Password | `rift` |
+| Port     | `5432` |
+
+The corresponding connection string for your `.env.local`:
+
+```bash
+ZERO_UPSTREAM_DB=postgresql://rift:rift@localhost:5432/rift
+```
+
+Data is persisted to the `rift_postgres_data` Docker volume, so it survives container restarts.
+
+## Initializing the schema
+
+After Postgres is running, apply the database schema with:
+
+```bash
+bun run web:db:reset
+```
+
+This drops and recreates all tables and runs Zero migrations. Re-run this command whenever you need to reset your local database to a clean state.
+
+<Warning>
+  `web:db:reset` destroys all existing data. Do not run it against a database with data you want to keep.
+</Warning>
+
+## Production recommendations
+
+For production deployments, use a managed PostgreSQL provider. Self-hosting Postgres requires you to manage backups, upgrades, connection pooling, and replication yourself.
+
+Providers that work well with Rift:
+
+- **[Railway Postgres](https://railway.app)** — one-click provisioning, automatic connection strings, and logical replication support. The simplest option if you are already deploying Rift on Railway.
+- **[Supabase](https://supabase.com)** — managed Postgres with a generous free tier. Enable logical replication in the database settings before connecting.
+- **[Neon](https://neon.tech)** — serverless Postgres with branching. Supports logical replication on paid plans.
+
+Regardless of provider, verify that:
+
+1. `wal_level` is set to `logical`.
+2. The database user has `REPLICATION` privilege.
+3. Your connection string uses SSL (`?sslmode=require`) in production environments.

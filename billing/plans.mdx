@@ -1,0 +1,113 @@
+---
+title: "Rift pricing plans: Free, Plus, Pro, Scale, Enterprise"
+description: "Compare Rift's subscription plans — Free, Plus ($8/mo), Pro ($50/mo), Scale ($100/mo), and Enterprise — and choose the right tier for your team's needs."
+---
+
+Rift is available on six plans, from a free tier for personal use to enterprise and on-premise options for organizations with strict security or compliance requirements. Plans are billed at the organization level — every member of a workspace shares the same plan, and usage limits are enforced per seat within that organization.
+
+## Plan comparison
+
+| Plan | Monthly price | Description |
+|------|--------------|-------------|
+| **Free** | $0 | Try Rift with the essentials for everyday AI tasks. |
+| **Plus** | $8 | Full Rift experience at personal scale, with BYOK and team controls. |
+| **Pro** | $50 | Heavier workloads that need 5x more capacity and faster support. |
+| **Scale** | $100 | Operators and larger teams that need headroom for broad adoption. |
+| **Enterprise** | Custom | Organizations that need tailored security, scale, and support. |
+| **On-Premise** | Custom | Regulated or security-sensitive deployments on your own infrastructure. |
+
+## Features by plan
+
+### Free — $0/mo
+
+Try Rift with the essentials for everyday AI tasks.
+
+- A small monthly message allowance
+- Core model access (Meta Llama models)
+- Community support
+
+### Plus — $8/mo
+
+Everything in Free, plus:
+
+- Increased usage limits
+- Full model access across all supported providers
+- Unlimited chat history
+- Team management
+- Bring Your Own Key (BYOK)
+- Fine-grained organization policies
+- Zero Data Retention (ZDR)
+
+### Pro — $50/mo
+
+Everything in Plus, plus:
+
+- 5x more monthly usage
+- Priority support
+
+### Scale — $100/mo
+
+Everything in Pro, plus:
+
+- 10x more monthly usage
+- Built for larger team rollouts
+
+### Enterprise — custom pricing
+
+Everything in Scale, plus:
+
+- Usage limits shaped to your rollout
+- Custom model catalog
+- Single sign-on (SSO)
+- Directory Sync, SIEM, and audit logs
+- Usage analytics
+- Uptime SLA
+
+To get started with Enterprise, contact [sales@rift.mx](mailto:sales@rift.mx).
+
+### On-Premise Deployment — custom pricing
+
+Designed for infrastructure control:
+
+- Keep data in your own environment
+- Deploy on-premise or in a private cloud
+- Custom model deployment
+- Air-gapped installation options
+- Volume licensing
+- Technical onboarding
+
+To discuss On-Premise deployment, contact [enterprise@rift.mx](mailto:enterprise@rift.mx).
+
+## Feature availability by plan
+
+The table below lists which workspace features are available on each plan. Features marked as requiring a minimum plan are gated and show an upgrade prompt when accessed on a lower tier.
+
+| Feature | Free | Plus | Pro | Scale | Enterprise |
+|---------|------|------|-----|-------|------------|
+| Core models (Llama) | Yes | Yes | Yes | Yes | Yes |
+| Full model access | — | Yes | Yes | Yes | Yes |
+| File attachments | — | Yes | Yes | Yes | Yes |
+| BYOK | — | Yes | Yes | Yes | Yes |
+| Provider policy | — | Yes | Yes | Yes | Yes |
+| Compliance policy | — | Yes | Yes | Yes | Yes |
+| Tool policy | — | Yes | Yes | Yes | Yes |
+| Verified domains | — | — | Yes | Yes | Yes |
+| SAML SSO | — | — | — | — | Yes |
+| Directory provisioning | — | — | — | — | Yes |
+
+<Note>
+  Rift is open-core and licensed under AGPL-3.0. You can self-host the core platform at no cost. Self-hosted instances run under the `self_hosted` plan, which lifts all managed-cloud quota enforcement. Enterprise features (under `apps/start/src/ee`) require a separate commercial license — contact [enterprise@rift.mx](mailto:enterprise@rift.mx) for details.
+</Note>
+
+## Managing your plan
+
+Plan upgrades and downgrades are handled through **Organization settings → Billing**. Stripe manages billing for the Free, Plus, Pro, and Scale plans. Enterprise contracts are set up manually with the Rift team.
+
+<CardGroup cols={2}>
+  <Card title="Usage quotas and limits" icon="gauge" href="/billing/usage-quotas">
+    Understand how Rift tracks usage per seat, what happens when you hit your quota, and how to check your current usage.
+  </Card>
+  <Card title="Bring Your Own Key" icon="key" href="/organizations/byok">
+    Add your organization's API keys for OpenAI and Anthropic so requests route through your provider accounts and bypass Rift quotas.
+  </Card>
+</CardGroup>

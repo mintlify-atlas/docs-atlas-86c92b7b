@@ -1,0 +1,63 @@
+---
+title: "Qdrant vector store setup for Rift RAG features"
+description: "Rift uses Qdrant for vector search to power retrieval-augmented generation on file attachments. Configure QDRANT_URL to enable document search in chat."
+---
+
+Rift uses Qdrant as its vector database to power retrieval-augmented generation (RAG) on file attachments. When a file is uploaded to a conversation, its content is split into chunks, converted to vector embeddings, and stored in Qdrant. When you send a message in that conversation, Rift queries Qdrant for the most relevant chunks and injects them into the model's context — letting the AI reason over document content regardless of context window size.
+
+## Enabling and disabling embeddings
+
+Embeddings and Qdrant are controlled by a single feature flag:
+
+```bash
+VITE_ENABLE_EMBEDDING=true   # Enable RAG (requires QDRANT_URL)
+VITE_ENABLE_EMBEDDING=false  # Disable RAG (Qdrant not required)
+```
+
+When set to `false`, file uploads continue to work — files are stored and converted to markdown — but content is not indexed and the AI cannot search document chunks. Set this to `false` if you do not want to run a vector store.
+
+## Environment variables
+
+| Variable                        | Required                           | Description                                                                 |
+|---------------------------------|------------------------------------|-----------------------------------------------------------------------------|
+| `QDRANT_URL`                    | Yes (when embeddings enabled)      | Base URL of your Qdrant instance, e.g. `https://your-cluster.qdrant.io`    |
+| `QDRANT_API_KEY`                | When Qdrant auth is enabled        | API key for authenticated Qdrant clusters                                   |
+| `QDRANT_COLLECTION_ATTACHMENTS` | No (default: `attachment_chunks_v1`) | Name of the Qdrant collection used to store attachment chunks               |
+| `QDRANT_TIMEOUT_MS`             | No (default: `5000`)               | Request timeout in milliseconds for Qdrant operations                       |
+| `QDRANT_UPSERT_BATCH_SIZE`      | No (default: `128`)                | Number of vectors to upsert per batch during indexing                       |
+
+A minimal production configuration:
+
+```bash
+VITE_ENABLE_EMBEDDING=true
+QDRANT_URL=https://your-cluster.qdrant.io
+QDRANT_API_KEY=your-api-key
+```
+
+## Deployment options
+
+**Qdrant Cloud** — managed Qdrant with a free tier. Create a cluster, copy the cluster URL and API key, and set them as `QDRANT_URL` and `QDRANT_API_KEY`. The cluster is available immediately with no infrastructure to manage.
+
+**Self-hosted Docker** — run Qdrant locally or on your own server:
+
+```bash
+docker run -p 6333:6333 qdrant/qdrant
+```
+
+Then set:
+
+```bash
+QDRANT_URL=http://localhost:6333
+```
+
+For production self-hosted deployments, follow the [Qdrant documentation](https://qdrant.tech/documentation/guides/installation/) for persistent storage, resource limits, and enabling API key authentication.
+
+## Disabling RAG without losing file uploads
+
+If you want file attachments in chat but do not need document search, set:
+
+```bash
+VITE_ENABLE_EMBEDDING=false
+```
+
+Users can still attach files, and those files are still converted to markdown and made available to the AI as inline context. Only the vector indexing and chunk retrieval steps are skipped. This is a good default for self-hosted deployments that do not want to operate a vector store.

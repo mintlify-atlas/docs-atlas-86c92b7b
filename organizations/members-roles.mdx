@@ -1,0 +1,85 @@
+---
+title: "Members, roles, and invitations in Rift organizations"
+description: "Invite teammates, assign roles, and manage access in your Rift organization. Roles control what each member can configure and which features they can access."
+---
+
+Every person who uses Rift under your organization is a member. Members are assigned a role when they join — either as an owner, admin, or member — and that role controls what they can see and change within organization settings. Owners and admins share management permissions; regular members can use Rift but cannot change organization-wide configuration.
+
+## Roles
+
+Rift organizations have three roles:
+
+| Role | Description |
+|------|-------------|
+| **Owner** | Full control over the organization, including billing, settings, and member management. The creator of an organization is automatically its owner. Treated as an admin for all permission checks. |
+| **Admin** | Same management permissions as owner. Can invite and remove members, change roles, and configure all organization settings including BYOK keys and policies. |
+| **Member** | Can use Rift within the organization — start conversations, select models permitted by the organization's policy, and upload files. Cannot change organization settings. |
+
+<Note>
+  Roles are enforced on both the client and server. The `owner` and `admin` roles pass the same server-side admin check, so either role grants access to all management APIs and settings pages.
+</Note>
+
+## Permissions matrix
+
+| Action | Owner | Admin | Member |
+|--------|-------|-------|--------|
+| Use Rift (chat, models, files) | ✓ | ✓ | ✓ |
+| View organization settings | ✓ | ✓ | — |
+| Invite members | ✓ | ✓ | — |
+| Remove members | ✓ | ✓ | — |
+| Change member roles | ✓ | ✓ | — |
+| Configure BYOK keys | ✓ | ✓ | — |
+| Configure model and tool policies | ✓ | ✓ | — |
+| Configure compliance policy | ✓ | ✓ | — |
+| Manage billing and subscription | ✓ | ✓ | — |
+| Create or delete the organization | ✓ | — | — |
+
+## Inviting members
+
+<Steps>
+  <Step title="Open Members settings">
+    Go to **Organization settings → Members**. You must be an owner or admin to see this page.
+  </Step>
+  <Step title="Enter the invitee's email address">
+    Type the email address of the person you want to add and select a role for them: **Admin** or **Member**. (Owners cannot be assigned through invitation; you can promote a member to owner after they join.)
+  </Step>
+  <Step title="Send the invitation">
+    Click **Invite**. Rift sends an invitation email containing a link to accept and join the organization.
+  </Step>
+  <Step title="Invitee accepts">
+    The recipient clicks the link, signs in or creates a Rift account, and is added to your organization with the assigned role. Email verification is required before acceptance.
+  </Step>
+</Steps>
+
+<Info>
+  Invitations expire. If an invitee's link has expired, re-send the invitation from the Members settings page. Rift checks expiry on the server before allowing acceptance.
+</Info>
+
+### Seat limits
+
+The number of members you can invite depends on your billing plan. Each plan includes a base seat count; adding seats beyond that limit requires upgrading your plan. Rift blocks invitation creation when the seat limit would be exceeded and shows an upgrade prompt.
+
+## Changing a member's role
+
+From **Organization settings → Members**, find the member you want to update and select a new role from the role dropdown next to their name. The change takes effect immediately.
+
+## Removing members
+
+To remove a member, click **Remove** next to their name on the Members settings page. Removing a member revokes their access to the organization immediately. Their chat history within the organization is not deleted.
+
+<Warning>
+  Removing yourself from an organization you own will leave it without an owner if no other owners exist. Promote another member to owner before removing yourself.
+</Warning>
+
+## Managing pending invitations
+
+Invitations that have been sent but not yet accepted appear in the **Pending** section of the Members page. You can cancel a pending invitation at any time, which invalidates the invitation link and prevents the recipient from joining.
+
+<CardGroup cols={2}>
+  <Card title="Organization overview" icon="building" href="/organizations/overview">
+    Learn what an organization contains and how it relates to billing plans.
+  </Card>
+  <Card title="Plans & billing" icon="credit-card" href="/billing/plans">
+    Understand seat limits and upgrade your plan to invite more members.
+  </Card>
+</CardGroup>

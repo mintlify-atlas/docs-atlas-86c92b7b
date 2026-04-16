@@ -1,0 +1,101 @@
+---
+title: "Organization policies: models, tools, and compliance"
+description: "Rift organization policies let admins control which AI models and tools members can access, enforce ZDR compliance, and set organization-wide usage rules."
+---
+
+Organization policies give admins fine-grained control over what members can do with Rift. Three distinct policy types exist: **provider policy** (which models and providers are available), **tool policy** (which native provider tools members can invoke), and **compliance policy** (data retention and ZDR enforcement). All three require the Plus plan or higher and are configured by organization owners or admins.
+
+## Provider and model policy
+
+Provider policy controls which AI providers and individual models are accessible to your organization's members. By default, members can access the full model catalog. Admins can restrict access at the provider level — hiding all models from a given provider — or at the individual model level within a provider.
+
+### What you can configure
+
+**Enable or disable providers:** Turning off a provider hides all of its models from the model picker for all members. For example, disabling Anthropic means members cannot select any Claude model.
+
+**Enable or disable individual models:** Within an enabled provider, you can turn specific models on or off. This lets you expose only models you have approved, such as allowing Claude Sonnet but not Claude Opus.
+
+### How policy interacts with BYOK
+
+Provider policy and BYOK keys operate independently but interact at runtime:
+
+- A BYOK key makes your organization's own API key available for that provider. Policy still governs which of that provider's models appear in the catalog.
+- If you have a BYOK key for Anthropic but disable Anthropic in provider policy, no Anthropic models will be visible to members — even though the key is present.
+- If you enable a provider without setting a BYOK key, Rift's platform key is used (if your plan includes it).
+
+<Note>
+  Provider policy is available on the Plus plan and above. The settings are at **Organization settings → Provider policy**.
+</Note>
+
+## Tool policy
+
+Tool policy controls which built-in and provider-native tools members can invoke during conversations. Provider-native tools are capabilities baked into the model itself — such as web search, URL fetching, code execution, and Google Maps — that the model can call during a response.
+
+### Available tools
+
+The tools available depend on the models in use. Examples of native provider tools in the catalog:
+
+| Tool | Providers | Notes |
+|------|-----------|-------|
+| Web search | OpenAI, Anthropic, xAI | Lets the model retrieve current information from the web |
+| URL fetch / web fetch | Anthropic, Google | Retrieves the content of a specific URL |
+| Code execution / interpreter | OpenAI, Anthropic, Google, xAI | Executes code in a sandboxed environment; marked advanced |
+| Google search | Google | Google's native search tool |
+| Google Maps | Google | Geographic and location queries; marked advanced |
+| X search | xAI | Search over X (Twitter); marked advanced |
+
+### Restricting tools
+
+Admins can disable individual tools for the entire organization. When a tool is disabled, it will not be invoked during any member's conversation, even if the selected model supports it. Advanced tools (code execution, computer use, Google Maps) are restricted by default and must be explicitly enabled.
+
+<Note>
+  Tool policy is available on the Plus plan and above. Configure it at **Organization settings → Tools**.
+</Note>
+
+## Compliance policy
+
+Compliance policy provides controls for data governance requirements. The primary control is **Zero Data Retention (ZDR)**.
+
+### Zero Data Retention enforcement
+
+When **Require ZDR** is enabled, Rift hides any model from the catalog that does not carry ZDR status. Members can only select ZDR-compliant models, ensuring that all conversations in the organization use providers and models that do not retain or train on your data.
+
+ZDR status is tracked per model in Rift's catalog. Models that are not ZDR-compliant (such as certain OpenAI models) are automatically filtered out of the visible catalog when this setting is on.
+
+<Tip>
+  ZDR enforcement works in combination with BYOK. When you supply your own OpenAI or Anthropic API key, requests flow through your provider account under your data agreement. Enabling **Require ZDR** then guarantees members only see models where the provider's terms include ZDR.
+</Tip>
+
+### Provider policy vs. compliance policy
+
+These two policy types serve different purposes:
+
+| | Provider policy | Compliance policy |
+|-|----------------|------------------|
+| **Purpose** | Control which providers and models are available | Enforce data governance requirements |
+| **Scope** | Per-provider and per-model toggles | Organization-wide data retention rules |
+| **ZDR** | Not directly related | Enforces ZDR by hiding non-compliant models |
+| **Settings location** | Organization settings → Provider policy | Organization settings → Compliance policy |
+
+<Note>
+  Compliance policy is available on the Plus plan and above.
+</Note>
+
+## Organization knowledge base
+
+In addition to the three policy types above, Rift supports an organization-level knowledge base — a collection of documents indexed for retrieval-augmented generation (RAG) that is shared across all members. Admins can upload documents (PDFs and Markdown files up to 25 MB) to the knowledge base from **Organization settings → Knowledge**. Members can then reference these documents in any conversation.
+
+<CardGroup cols={2}>
+  <Card title="Bring Your Own Key" icon="key" href="/organizations/byok">
+    Configure provider API keys that power ZDR-compliant routing and direct billing.
+  </Card>
+  <Card title="AI providers catalog" icon="cpu" href="/features/ai-providers">
+    See which models support ZDR and which provider tools are available.
+  </Card>
+  <Card title="File attachments & knowledge base" icon="file" href="/features/file-attachments">
+    Learn how organization knowledge base documents are indexed and retrieved.
+  </Card>
+  <Card title="Plans & billing" icon="credit-card" href="/billing/plans">
+    All policy features require Plus plan or higher. Compare plan features.
+  </Card>
+</CardGroup>

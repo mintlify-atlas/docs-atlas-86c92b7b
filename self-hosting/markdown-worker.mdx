@@ -1,0 +1,65 @@
+---
+title: "Cloudflare Worker for file-to-markdown conversion in Rift"
+description: "Rift uses a Cloudflare Worker to convert uploaded PDFs, Office documents, and other files to markdown for AI context. Set up with one interactive script."
+---
+
+When a file is attached to a Rift conversation, Rift sends it to a Cloudflare Worker that converts it to clean markdown using Workers AI. That markdown is what the AI model actually reads — it is what gets indexed in the vector store for RAG and what gets injected as inline context into the model's prompt. Without this worker, file attachments are stored but their content cannot be read by the AI.
+
+## What the worker does
+
+The markdown converter worker exposes a `POST /convert` endpoint. Rift uploads the file to object storage, then sends it to the worker for conversion. The worker uses Cloudflare's Workers AI markdown extraction to handle PDFs, Microsoft Office documents, spreadsheets, HTML, and other formats, returning clean markdown that Rift stores alongside the original file.
+
+The worker requires a Cloudflare account. The free tier is sufficient for most self-hosted deployments.
+
+## Setting up the worker
+
+Run the interactive setup script from the repository root:
+
+```bash
+bun setup:markdown-worker
+```
+
+The script walks through the following steps automatically:
+
+<Steps>
+  <Step title="Check prerequisites">
+    Verifies that the required tools are available and that you are in the correct directory.
+  </Step>
+  <Step title="Authenticate with Cloudflare">
+    Opens a browser window to log in to your Cloudflare account, or uses an existing Wrangler session if you are already authenticated.
+  </Step>
+  <Step title="Deploy the worker">
+    Deploys the `markdown-converter` worker to your Cloudflare account using Wrangler. The worker is scoped to your account and not publicly accessible without the token.
+  </Step>
+  <Step title="Generate an API token">
+    Creates an `INTERNAL_TOKEN` secret for the worker and configures the worker to require it on all requests. This token is used to authenticate requests from Rift.
+  </Step>
+  <Step title="Output environment variables">
+    Prints the two environment variables you need to add to your Rift configuration.
+  </Step>
+</Steps>
+
+## Environment variables
+
+After the script completes, add the output values to `apps/start/.env.local`:
+
+```bash
+CF_MARKDOWN_WORKER_URL=https://markdown-converter.<your-subdomain>.workers.dev
+CF_MARKDOWN_WORKER_TOKEN=your-generated-token
+```
+
+## Optional tuning
+
+| Variable                       | Default  | Description                                                          |
+|--------------------------------|----------|----------------------------------------------------------------------|
+| `CF_MARKDOWN_WORKER_TIMEOUT_MS` | `20000` | Request timeout in milliseconds. Increase for large files that take longer to convert. |
+| `CF_MARKDOWN_MAX_CHARS`         | `120000` | Maximum number of markdown characters kept per file. Content beyond this limit is truncated before being passed to the AI. |
+
+```bash
+CF_MARKDOWN_WORKER_TIMEOUT_MS=30000
+CF_MARKDOWN_MAX_CHARS=80000
+```
+
+<Note>
+  Without `CF_MARKDOWN_WORKER_URL` and `CF_MARKDOWN_WORKER_TOKEN` set, file attachments will be stored in object storage but their content will not be converted to text. The AI will not be able to read the contents of uploaded files.
+</Note>

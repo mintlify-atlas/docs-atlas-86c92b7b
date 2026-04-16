@@ -1,0 +1,75 @@
+---
+title: "Usage quotas and limits in Rift workspaces"
+description: "Rift enforces per-seat usage quotas based on your plan tier. Learn how quotas are calculated, what happens at the limit, and how to monitor your workspace usage."
+---
+
+Rift tracks AI usage at the organization level and enforces quotas per seat within a monthly billing cycle. The quota system is cost-based — each chat request is estimated against the cost of the selected model before the request is dispatched, and that reservation is settled once the response completes. This means Rift can enforce limits proportional to your plan's value rather than applying a flat message count.
+
+## How quotas are calculated
+
+Each plan tier provides a usage budget derived from its seat price. The budget determines how many AI requests — weighted by model cost — a seat can make in a given billing cycle.
+
+| Plan | Usage multiplier | Quota enforcement |
+|------|-----------------|-------------------|
+| Free | Base allowance (small monthly message limit) | Enforced |
+| Plus | Base budget from seat price | Enforced |
+| Pro | 5x the base monthly usage vs. Plus | Enforced |
+| Scale | 10x the base monthly usage vs. Plus | Enforced |
+| Enterprise | Custom — shaped to your rollout agreement | Enforced (configurable) |
+| Self-Hosted | Unlimited | Disabled |
+
+Free workspaces are subject to a flat message allowance rather than a cost-based budget. Paid plans (Plus and above) operate on a cost-budget model where usage is measured in estimated API cost per request.
+
+## What happens when you reach your quota
+
+When a seat's quota for the current billing cycle is exhausted, Rift blocks new chat requests from that seat until the cycle resets. The user sees a `QuotaExceeded` error in the chat interface and cannot send new messages. Existing conversations are preserved — no data is deleted. The error resolves automatically at the start of the next billing cycle, or immediately if the workspace admin upgrades the plan.
+
+<Warning>
+  Quota exhaustion is enforced at the time a request is made, not retroactively. If you are approaching your limit, upgrade your plan before the cycle ends to avoid interruption.
+</Warning>
+
+## Checking your usage
+
+You can monitor current usage from the organization sidebar. Rift displays a monthly usage percentage that refreshes in real time as requests are settled. For more detailed breakdowns:
+
+1. Open **Organization settings → Billing**.
+2. View the usage summary for the current billing cycle, including used percentage and reset date.
+
+Enterprise workspaces with the analytics feature enabled have access to a full usage analytics dashboard with per-member and per-model breakdowns.
+
+## Upgrading your plan
+
+If your team is consistently hitting quota limits, upgrade from **Organization settings → Billing**. Upgrades take effect immediately — the new quota budget applies to the remainder of the current billing cycle, so seats that were blocked can resume sending messages right away.
+
+<Steps>
+  <Step title="Open billing settings">
+    Go to **Organization settings → Billing** while signed in as an owner or admin.
+  </Step>
+  <Step title="Select a new plan">
+    Choose Plus, Pro, or Scale depending on your team's usage needs. Enterprise plans require contacting [sales@rift.mx](mailto:sales@rift.mx).
+  </Step>
+  <Step title="Confirm the upgrade">
+    Stripe handles the payment change. The new plan and its quota budget become active immediately.
+  </Step>
+</Steps>
+
+## BYOK and quota bypass
+
+Requests routed through your organization's own API keys (BYOK) bypass Rift's quota enforcement entirely. When a model request uses a BYOK key, no reservation is made against the Rift seat budget — the cost is billed directly to your provider account (OpenAI or Anthropic).
+
+<Note>
+  BYOK quota bypass applies only to requests that successfully resolve to a configured provider key. If no BYOK key is available for the selected model's provider, the request falls back to Rift-managed routing and is counted against your quota normally.
+</Note>
+
+## Self-hosted instances
+
+When Rift is deployed in self-hosted mode (`self_hosted` plan), quota enforcement is disabled across all plans. The `WorkspaceUsageQuotaService` runs in a no-op mode — all reservation calls succeed immediately without checking budgets. This means self-hosted instances have no built-in usage caps, and operators are responsible for any model cost controls at the infrastructure level.
+
+<CardGroup cols={2}>
+  <Card title="Pricing plans" icon="credit-card" href="/billing/plans">
+    Compare plan tiers, review feature availability, and find the right plan for your team.
+  </Card>
+  <Card title="Bring Your Own Key" icon="key" href="/organizations/byok">
+    Configure BYOK to route requests through your own provider accounts and bypass Rift quotas.
+  </Card>
+</CardGroup>

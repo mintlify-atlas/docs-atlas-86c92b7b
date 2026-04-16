@@ -1,0 +1,50 @@
+---
+title: "Redis setup for Rift stream resumability and rate limiting"
+description: "Rift uses Redis for stream resumability and rate limiting. Set REDIS_URL for production or use the in-memory fallback for single-instance development."
+---
+
+Rift uses Redis for two purposes: resuming in-progress AI response streams after a client reconnects, and enforcing rate limits on chat requests. Without Redis, both of these features fall back to in-memory implementations that do not survive server restarts and do not work across multiple server instances.
+
+## What Redis is used for
+
+**Stream resumability** — when a user's connection drops mid-response, Rift stores the partial stream in Redis so the client can reconnect and pick up where it left off. This is the mechanism behind the [stream resumability](/features/stream-resumability) feature. If Redis is not configured, partial streams are lost on disconnect.
+
+**Rate limiting** — Rift uses Redis to track request counts per user and organization across the request lifecycle. Without Redis, rate limit counters are stored in memory and reset whenever the server process restarts, making them ineffective under load or across deployments.
+
+## Configuration
+
+Set the `REDIS_URL` environment variable to your Redis connection string:
+
+```bash
+REDIS_URL=redis://<user>:<password>@<host>:<port>
+```
+
+For Redis instances with TLS (recommended for production):
+
+```bash
+REDIS_URL=rediss://<user>:<password>@<host>:<port>
+```
+
+## In-memory fallback
+
+For local development, you can disable Redis entirely and use the in-memory fallback:
+
+```bash
+VITE_DISABLE_REDIS=true
+```
+
+With this flag set, Rift skips the Redis connection and uses in-memory stores for both stream state and rate limiting. This is suitable only for development — the fallback does not persist state across server restarts and is not safe for production use.
+
+<Warning>
+  Do not set `VITE_DISABLE_REDIS=true` in production. Stream resume will not work across server restarts, and rate limits will reset every time the server process is recycled.
+</Warning>
+
+## Production recommendations
+
+Use a managed Redis provider for production deployments:
+
+- **[Railway Redis](https://railway.app)** — one-click Redis with automatic `REDIS_URL` injection. The simplest option for Railway-hosted Rift deployments.
+- **[Upstash](https://upstash.com)** — serverless Redis with a free tier and per-request pricing. Works well for low-to-medium traffic deployments.
+- **[Redis Cloud](https://redis.com/redis-enterprise-cloud/)** — fully managed Redis Enterprise with high availability options for larger deployments.
+
+All three providers support TLS connections. Use the `rediss://` scheme with any of them.

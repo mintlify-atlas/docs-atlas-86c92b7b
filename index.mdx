@@ -1,97 +1,65 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Rift: High-performance AI chat for teams"
+description: "Rift is a sync-first AI chat platform built for teams. Multi-provider AI, nested chat branches, BYOK controls, and enterprise-grade workspace management."
 ---
 
-## Setting up
+Rift is an AI chat platform built for speed and team collaboration. It brings together multi-provider AI access (OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, and more), nested chat branches, real-time sync, and enterprise-grade workspace controls — all in a single product your team can use immediately or self-host on your own infrastructure.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Create your account and start your first AI conversation in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Architecture overview" icon="sitemap" href="/architecture">
+    Understand how Rift's sync-first, multi-provider architecture works.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Organizations & teams" icon="users" href="/organizations/overview">
+    Set up your workspace, invite members, and configure team-wide policies.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Self-hosting" icon="server" href="/self-hosting/overview">
+    Deploy Rift on your own infrastructure with full control over your data.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What makes Rift different
 
-Everything you need to create world-class documentation.
+Rift is designed around a few core ideas: chat should feel instant regardless of model latency, your team should have full control over which AI models and tools are available, and your data should stay where you want it.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Nested chat branches" icon="code-branch" href="/features/chat-branches">
+    Fork any message to explore alternative responses without losing your conversation history.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Multi-provider AI" icon="brain" href="/features/ai-providers">
+    Access models from OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, and more in one interface.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="File attachments & RAG" icon="paperclip" href="/features/file-attachments">
+    Upload PDFs, Office documents, and more — Rift converts them to markdown and indexes them for retrieval.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Stream resumability" icon="rotate" href="/features/stream-resumability">
+    Reconnect to an in-progress AI stream after a network interruption with no lost output.
   </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## Get started
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Create an account">
+    Sign up at [rift.mx](https://rift.mx) or [deploy your own instance](/self-hosting/overview) on Railway.
+  </Step>
+  <Step title="Set up your workspace">
+    Create or join an organization to collaborate with your team and configure shared settings.
+  </Step>
+  <Step title="Choose your AI models">
+    Select from the built-in model catalog or configure your own API keys using [BYOK](/organizations/byok).
+  </Step>
+  <Step title="Start chatting">
+    Open a new thread, pick a model, and start your first conversation. Use [chat branches](/features/chat-branches) to explore alternatives without losing context.
+  </Step>
+</Steps>
+
+## Plans
+
+Rift offers plans for individuals, growing teams, and enterprises. See [Plans & Billing](/billing/plans) for a full breakdown of what's included at each tier.
+
+<Note>
+  Self-hosting is available on all plans. If you want full control over your data environment, see the [Self-Hosting overview](/self-hosting/overview).
+</Note>

@@ -1,0 +1,164 @@
+---
+title: "Environment variables reference for Rift"
+description: "Complete reference of all environment variables needed to configure a self-hosted Rift instance, grouped by feature area with required/optional indicators."
+---
+
+Every aspect of a Rift deployment is controlled through environment variables. This page documents all variables from `apps/start/.env.example` and `apps/start/.env.self-host.example`, grouped by feature area. For a self-hosted instance, start with the variables marked **Required** and add the optional ones as you enable additional features. If you are deploying on Railway, most infrastructure connection strings are injected automatically — see the [Railway deployment guide](/self-hosting/railway) for details.
+
+---
+
+## Core auth
+
+These variables configure Better Auth, the authentication layer that handles sessions, OAuth, and email flows.
+
+| Variable | Required | Description |
+|---|---|---|
+| `BETTER_AUTH_SECRET` | **Required** | Long random string used to sign and verify session tokens. Generate with `openssl rand -base64 32`. Never reuse across environments. |
+| `BETTER_AUTH_URL` | **Required** | Public origin of your Rift instance (e.g. `https://rift.yourdomain.com`). Used to construct callback URLs and for CORS. |
+| `VITE_BETTER_AUTH_URL` | **Required** | Must match `BETTER_AUTH_URL`. Exposed to the browser bundle for client-side auth requests. |
+| `BETTER_AUTH_COOKIE_DOMAIN` | Optional | Cookie domain for cross-subdomain auth (e.g. `.yourdomain.com`). Not needed for single-domain deployments. |
+| `SELF_HOSTED_SETUP_TOKEN` | **Required in self_hosted mode** | Secure password used to create the initial admin user on first load. Required once during bootstrap; store safely. |
+| `GOOGLE_CLIENT_ID` | Optional | Google OAuth 2.0 client ID. Required only if you want to enable Google social login. |
+| `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth 2.0 client secret. Required with `GOOGLE_CLIENT_ID`. |
+| `RESEND_API_KEY` | Optional | Resend API key for sending verification and password-reset emails. |
+| `RESEND_FROM_EMAIL` | Optional | Sender address for auth emails (e.g. `noreply@yourdomain.com`). Required with `RESEND_API_KEY`. |
+
+---
+
+## Database and Zero
+
+Rift uses PostgreSQL as the primary database and Rocicorp Zero as the sync engine. Zero runs as a separate cache process that replicates from PostgreSQL and serves clients over WebSocket.
+
+| Variable | Required | Description |
+|---|---|---|
+| `ZERO_UPSTREAM_DB` | **Required** | PostgreSQL connection string used by the Zero server adapter (e.g. `postgresql://user:password@host:5432/rift`). On Railway this is injected automatically. |
+| `VITE_ZERO_CACHE_URL` | **Required** | Public URL of the Zero cache process. Clients connect to this for real-time sync. Typically your app URL or a separate Zero service URL. |
+| `ZERO_QUERY_URL` | **Required** | URL for Zero query endpoint (e.g. `https://yourdomain.com/api/zero/query`). |
+| `ZERO_MUTATE_URL` | **Required** | URL for Zero mutate endpoint (e.g. `https://yourdomain.com/api/zero/mutate`). |
+| `ZERO_QUERY_FORWARD_COOKIES` | Optional | Set to `true` to forward browser cookies to the query endpoint. Required for authenticated sync. Defaults to `true` in provided examples. |
+| `ZERO_MUTATE_FORWARD_COOKIES` | Optional | Set to `true` to forward browser cookies to the mutate endpoint. Defaults to `true` in provided examples. |
+
+<Note>
+  For local development, Zero requires its own `.env` file separate from the app's `.env.local`. See [Local development](/self-hosting/local-development) for details.
+</Note>
+
+---
+
+## File storage
+
+File attachments require an object storage backend. Rift supports Cloudflare R2 and any S3-compatible provider (AWS S3, MinIO, Railway Object Storage, etc.). Set `UPLOAD_STORAGE_PROVIDER` to select which backend to use.
+
+| Variable | Required | Description |
+|---|---|---|
+| `UPLOAD_STORAGE_PROVIDER` | **Required for attachments** | Storage backend to use. Accepts `cloudflare_r2` or `s3_compatible`. |
+
+**Cloudflare R2** (when `UPLOAD_STORAGE_PROVIDER=cloudflare_r2`)
+
+| Variable | Required | Description |
+|---|---|---|
+| `R2_ACCOUNT_ID` | **Required** | Your Cloudflare account ID. |
+| `R2_ACCESS_KEY_ID` | **Required** | R2 API token access key ID. |
+| `R2_SECRET_ACCESS_KEY` | **Required** | R2 API token secret access key. |
+| `R2_BUCKET_NAME` | **Required** | Name of the R2 bucket to store uploads in. |
+| `R2_PUBLIC_BASE_URL` | Optional | Public URL for serving files directly from R2 (e.g. via a custom domain). If omitted, files are served through a signed proxy at `<BETTER_AUTH_URL>/api/files/object`. |
+
+**S3-compatible** (when `UPLOAD_STORAGE_PROVIDER=s3_compatible`)
+
+| Variable | Required | Description |
+|---|---|---|
+| `S3_ENDPOINT` | **Required** | S3-compatible endpoint URL (e.g. `https://s3.amazonaws.com` or `https://storage.railway.app`). |
+| `S3_ACCESS_KEY_ID` | **Required** | Access key ID for the S3-compatible provider. |
+| `S3_SECRET_ACCESS_KEY` | **Required** | Secret access key for the S3-compatible provider. |
+| `S3_BUCKET_NAME` | **Required** | Bucket name. |
+| `S3_REGION` | Optional | Region identifier. Defaults to `auto`. |
+| `S3_PUBLIC_BASE_URL` | Optional | Public URL for serving files directly. If omitted, files are served through a signed proxy at `<BETTER_AUTH_URL>/api/files/object`. |
+
+**Cloudflare markdown converter Worker**
+
+Rift uses a Cloudflare Worker to convert uploaded files (PDFs, Office documents, HTML, CSV) to markdown before indexing. Run `bun setup:markdown-worker` to deploy the worker and generate credentials. See [Markdown worker](/self-hosting/markdown-worker) for setup instructions.
+
+| Variable | Required | Description |
+|---|---|---|
+| `CF_MARKDOWN_WORKER_URL` | **Required for attachments** | URL of your deployed Cloudflare markdown converter Worker. |
+| `CF_MARKDOWN_WORKER_TOKEN` | **Required for attachments** | API token generated by the `bun setup:markdown-worker` script. |
+| `CF_MARKDOWN_WORKER_TIMEOUT_MS` | Optional | Conversion request timeout in milliseconds. Defaults to `20000`. |
+| `CF_MARKDOWN_MAX_CHARS` | Optional | Maximum characters to retain per converted file. Defaults to `120000`. |
+
+---
+
+## AI access
+
+| Variable | Required | Description |
+|---|---|---|
+| `AI_GATEWAY_API_KEY` | **Required** | API key for the Vercel AI Gateway, used for multi-provider model routing and streaming. Obtain from [vercel.com/ai-gateway](https://vercel.com/ai-gateway). |
+
+---
+
+## Feature toggles
+
+These variables control which features are active on your instance. All are prefixed with `VITE_` where they need to be available in the browser bundle.
+
+| Variable | Default | Description |
+|---|---|---|
+| `VITE_APP_INSTANCE_MODE` | `cloud` | Set to `self_hosted` for self-hosted deployments. Disables Stripe billing, anonymous users, and all usage quota enforcement. Set to `cloud` only if you are running the full Rift.mx stack with Stripe configured. |
+| `VITE_ENABLE_EMBEDDING` | `true` | Set to `false` to disable vector embeddings and Qdrant retrieval globally. When disabled, `QDRANT_URL` and `QDRANT_API_KEY` are not required. |
+| `VITE_ENABLE_ORGANIZATION_PROVIDER_KEYS` | `true` | Set to `false` to disable organization-level BYOK API key management. Members will not be able to configure provider keys in organization settings. |
+| `VITE_DISABLE_REDIS` | `true` (dev) | Set to `true` to use an in-memory fallback instead of Redis for stream buffering. Suitable only for single-process development — use Redis in production for stream resumability. |
+| `ALLOW_USER_COST_DISPLAY` | `false` | Set to `true` to allow users to see AI request cost estimates. BYOK requests always display cost regardless of this setting. |
+
+---
+
+## Redis
+
+Redis provides stream resumability (clients can reconnect mid-generation) and rate limiting. It is strongly recommended for production deployments.
+
+| Variable | Required | Description |
+|---|---|---|
+| `REDIS_URL` | **Required when `VITE_DISABLE_REDIS=false`** | Redis connection string (e.g. `redis://default:password@host:6379`). On Railway this is injected automatically from the managed Redis service. |
+
+<Note>
+  Setting `VITE_DISABLE_REDIS=true` bypasses Redis with an in-memory buffer. This means stream state is lost on process restart and does not work across multiple app replicas. Do not use this in production.
+</Note>
+
+---
+
+## Vector store
+
+Qdrant provides the vector store for attachment-aware RAG. When `VITE_ENABLE_EMBEDDING=true`, uploaded file content is chunked, embedded, and stored in Qdrant. On subsequent messages in the same thread, relevant chunks are retrieved and included in the model context.
+
+| Variable | Required | Description |
+|---|---|---|
+| `QDRANT_URL` | **Required when embeddings enabled** | URL of your Qdrant instance (e.g. `https://qdrant.yourdomain.com` or `http://localhost:6333`). |
+| `QDRANT_API_KEY` | Optional | API key for Qdrant instances with authentication enabled. |
+| `QDRANT_COLLECTION_ATTACHMENTS` | Optional | Name of the Qdrant collection used to store attachment chunks. Defaults to `attachment_chunks_v1`. |
+| `QDRANT_TIMEOUT_MS` | Optional | Request timeout for Qdrant operations in milliseconds. Defaults to `5000`. |
+| `QDRANT_UPSERT_BATCH_SIZE` | Optional | Number of vectors per upsert batch. Defaults to `128`. |
+
+See [Vector store](/self-hosting/vector-store) for instructions on setting up a Qdrant instance.
+
+---
+
+## Stripe billing
+
+<Warning>
+  Stripe variables are only relevant when running in `cloud` mode (`VITE_APP_INSTANCE_MODE=cloud`). In `self_hosted` mode, billing is disabled entirely and none of these variables are used or needed.
+</Warning>
+
+| Variable | Required | Description |
+|---|---|---|
+| `STRIPE_SECRET_KEY` | Cloud only | Stripe secret key for server-side billing operations. |
+| `STRIPE_WEBHOOK_SECRET` | Cloud only | Webhook signing secret for validating Stripe events. |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | Cloud only | Stripe publishable key, exposed to the browser for Stripe.js. |
+| `STRIPE_PRICE_PLUS_MONTHLY` | Cloud only | Stripe price ID for the Plus plan (monthly). |
+| `STRIPE_PRICE_PRO_MONTHLY` | Cloud only | Stripe price ID for the Pro plan (monthly). |
+| `STRIPE_PRICE_SCALE_MONTHLY` | Cloud only | Stripe price ID for the Scale plan (monthly). |
+| `STRIPE_PRODUCT_ENTERPRISE` | Cloud only | Stripe product ID for the Enterprise plan. |
+
+---
+
+## Observability
+
+| Variable | Required | Description |
+|---|---|---|
+| `POSTHOG_PROJECT_API_KEY` | Optional | PostHog project API key for error observability and chat telemetry. Used by both server and browser SDKs. |
+| `POSTHOG_HOST` | Optional | PostHog ingest host. Defaults to PostHog Cloud US if not set. |

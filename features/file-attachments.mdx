@@ -1,0 +1,101 @@
+---
+title: "File attachments and document search in Rift"
+description: "Upload PDFs, Office documents, HTML, CSV, and more. Rift converts files to markdown and indexes them for retrieval-augmented generation (RAG)."
+---
+
+Rift lets you attach documents directly to a conversation. Once uploaded, files are converted to markdown, stored in your configured object storage, and optionally indexed in the vector store so the AI can search their contents when answering questions. This gives any model in the catalog the ability to reason over your documents — regardless of whether that model natively supports file input.
+
+## Supported file formats
+
+Rift accepts the following file types for chat attachments:
+
+| Category | Formats |
+|----------|---------|
+| PDF | `.pdf` |
+| Images | `.jpeg`, `.jpg`, `.png`, `.webp`, `.svg` |
+| Text and markup | `.md`, `.markdown`, `.txt`, `.html`, `.htm`, `.xml` |
+| Microsoft Office | `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.docx` |
+| OpenDocument | `.ods` (spreadsheet), `.odt` (text) |
+| Tabular data | `.csv` |
+| Apple Numbers | `.numbers` |
+
+<Note>
+  The maximum file size for a single chat attachment is **10 MB**. Organization knowledge base uploads support up to **25 MB** and are limited to PDF and Markdown files.
+</Note>
+
+## How the upload pipeline works
+
+When you attach a file to a conversation, it passes through a three-stage pipeline before the AI can use it:
+
+<Steps>
+  <Step title="Upload to object storage">
+    The file is uploaded directly from your browser to Rift's backend, which stores it in your configured object storage bucket. Rift supports **Cloudflare R2** and any **S3-compatible** provider (including Railway's managed S3 buckets).
+  </Step>
+  <Step title="Markdown conversion">
+    Rift sends the stored file to the Markdown Converter Worker, a Cloudflare Worker that uses Workers AI to extract content as clean markdown. The resulting markdown is what the AI actually reads. Binary formats like PDFs and spreadsheets are fully supported.
+  </Step>
+  <Step title="Vector indexing (RAG)">
+    If embeddings are enabled, the markdown content is split into chunks and indexed in the Qdrant vector store. When you ask the AI a question, Rift retrieves the most relevant chunks and injects them into the model's context automatically.
+  </Step>
+</Steps>
+
+## Storage backends
+
+Rift reads the `UPLOAD_STORAGE_PROVIDER` environment variable to determine where files are stored. Two backends are supported:
+
+**Cloudflare R2** (`cloudflare_r2`) — the default. Requires `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `R2_PUBLIC_BASE_URL`.
+
+**S3-compatible** (`s3_compatible`) — any S3-compatible object store, including self-hosted MinIO or Railway's managed S3. Requires `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME`, and optionally `S3_REGION` (defaults to `auto`) and `S3_PUBLIC_BASE_URL`. If `S3_PUBLIC_BASE_URL` is omitted, Rift serves files through a signed proxy endpoint at `/api/files/object`.
+
+<Note>
+  Railway deployments can use Railway's automatic environment variables (`ENDPOINT`, `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY`, `BUCKET`) instead of the `S3_*` prefixed names — Rift resolves both automatically.
+</Note>
+
+## How RAG works in chat
+
+When you attach a file to a message, Rift stores and converts it immediately. From that point on, whenever you send a message in that conversation, Rift performs a semantic search over the indexed chunks from all attached files. The most relevant passages are inserted into the model's context window as grounding material, ahead of your question.
+
+This means you can ask natural-language questions about long documents — "What does section 4.2 say about liability?" or "Summarize the Q3 revenue trends" — and the model will answer based on the actual file content rather than relying on what it was trained to know.
+
+<Tip>
+  RAG retrieval is enabled by default when `VITE_ENABLE_EMBEDDING=true`. Set it to `false` to disable vector indexing globally (for example, in a lightweight self-hosted setup that does not include Qdrant).
+</Tip>
+
+## File size and character limits
+
+<Note>
+  **Conversion timeout:** The Markdown Converter Worker will time out after **20,000 ms** (20 seconds) if a file takes too long to process. This is configured via `CF_MARKDOWN_WORKER_TIMEOUT_MS`.
+</Note>
+
+<Note>
+  **Markdown character limit:** Converted markdown is truncated at **120,000 characters** per file. Content beyond this limit is not indexed or passed to the model. This is configured via `CF_MARKDOWN_MAX_CHARS`.
+</Note>
+
+Both limits can be adjusted in your environment configuration if your use case requires processing larger or more complex documents.
+
+## Configuration reference
+
+| Variable | Description |
+|----------|-------------|
+| `UPLOAD_STORAGE_PROVIDER` | `cloudflare_r2` or `s3_compatible` |
+| `CF_MARKDOWN_WORKER_URL` | Base URL of your deployed Markdown Converter Worker |
+| `CF_MARKDOWN_WORKER_TOKEN` | Auth token matching the Worker's `INTERNAL_TOKEN` secret |
+| `CF_MARKDOWN_WORKER_TIMEOUT_MS` | Conversion timeout in milliseconds (default: `20000`) |
+| `CF_MARKDOWN_MAX_CHARS` | Maximum markdown characters per file (default: `120000`) |
+| `VITE_ENABLE_EMBEDDING` | Set to `false` to disable vector indexing globally |
+| `QDRANT_URL` | URL of the Qdrant vector store instance |
+
+<CardGroup cols={2}>
+  <Card title="Set up file storage" icon="database" href="/self-hosting/file-storage">
+    Configure Cloudflare R2 or S3-compatible storage for your self-hosted deployment.
+  </Card>
+  <Card title="Deploy the Markdown Worker" icon="cloud" href="/self-hosting/markdown-worker">
+    Deploy the Cloudflare Worker that converts uploaded files to markdown.
+  </Card>
+  <Card title="Set up the vector store" icon="magnifying-glass" href="/self-hosting/vector-store">
+    Configure Qdrant to enable semantic search over attached documents.
+  </Card>
+  <Card title="Environment variables" icon="sliders" href="/self-hosting/environment-variables">
+    Full reference for all environment variables used by Rift.
+  </Card>
+</CardGroup>

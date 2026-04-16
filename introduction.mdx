@@ -1,0 +1,74 @@
+---
+title: "Rift: AI chat infrastructure built for teams"
+description: "Rift is a high-performance AI chat platform featuring sync-first architecture, multi-provider AI, nested chat branches, and team workspace controls."
+---
+
+Rift is a high-performance AI chat platform built for teams. It is designed around a single goal: make AI chat feel instant and give teams full control over the models, tools, and data policies that run inside their workspace. Rift is open-core — the core technology is fully open source under AGPL-3.0, with an enterprise surface available under a separate commercial license.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Nested chat branches" icon="code-branch" href="/features/chat-branches">
+    Fork any message to explore alternative responses. Branches are resolved deterministically so you never lose your conversation history.
+  </Card>
+  <Card title="Multi-provider AI" icon="brain" href="/features/ai-providers">
+    Access models from OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, Alibaba, MiniMax, Moonshot, and more — in one interface.
+  </Card>
+  <Card title="BYOK & model policies" icon="key" href="/organizations/byok">
+    Bring your own API keys at the organization level. Admins can restrict which providers, models, and tools are available to members.
+  </Card>
+  <Card title="Stream resumability" icon="rotate" href="/features/stream-resumability">
+    Redis-backed stream lifecycle means clients can reconnect mid-generation and pick up exactly where they left off.
+  </Card>
+  <Card title="File attachments & RAG" icon="paperclip" href="/features/file-attachments">
+    Upload PDFs, Office documents, HTML, CSV, and more. Rift converts them to markdown and indexes them with Qdrant for retrieval-augmented generation.
+  </Card>
+  <Card title="ZDR compliance" icon="shield-check" href="/organizations/policies">
+    Zero Data Retention flags at the provider level ensure that requests to supported models are never used for training.
+  </Card>
+  <Card title="Organizations & roles" icon="users" href="/organizations/overview">
+    Invite members, assign roles, and manage workspace settings — including provider policies and tool gating — from a central admin panel.
+  </Card>
+  <Card title="Self-hosting" icon="server" href="/self-hosting/overview">
+    Deploy on Railway with a one-click template, or bring your own infrastructure. You control the database, Redis, vector store, and file storage.
+  </Card>
+</CardGroup>
+
+## Tech stack
+
+Rift is built on a focused set of technologies chosen for performance and reliability.
+
+| Layer | Technology |
+|---|---|
+| Runtime & package manager | [Bun](https://bun.sh/) |
+| Full-stack framework | [TanStack Start](https://tanstack.com/start) + [TanStack Router](https://tanstack.com/router) |
+| Sync & realtime | [Rocicorp Zero](https://zero.rocicorp.dev/) |
+| Backend services | [Effect](https://effect.website/) |
+| AI streaming | [Vercel AI SDK](https://ai-sdk.dev/) |
+| Auth | [Better Auth](https://www.better-auth.com/) |
+| Persistence | PostgreSQL + Redis |
+| Vector search | Qdrant |
+| File conversion | Cloudflare Workers |
+| Deployment | [Railway](https://railway.com/) |
+
+## Licensing
+
+Rift is an open-core repository.
+
+- The core platform (`apps/start/src`, `packages/`, `workers/`) is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**.
+- The enterprise surface under `apps/start/src/routes/(ee)` and `apps/start/src/ee` is covered by a **separate commercial license**.
+
+<Note>
+  If you are self-hosting Rift and need access to enterprise features, contact the Rift team for a commercial license.
+</Note>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Create your account, configure models, and start your first conversation.
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand how Rift's sync-first, multi-provider architecture works under the hood.
+  </Card>
+</CardGroup>

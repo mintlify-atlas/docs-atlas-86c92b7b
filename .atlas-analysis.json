@@ -1,0 +1,112 @@
+{
+  "projectType": "saas",
+  "projectName": "Rift",
+  "projectDescription": "High-performance AI chat platform for teams, featuring sync-first architecture, nested chat branches, BYOK controls, and multi-provider AI support.",
+  "theme": "luma",
+  "primaryColor": "#7c7c7c",
+  "lightColor": "#070707",
+  "darkColor": "#c4c4c4",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/chat-branches",
+              "features/ai-providers",
+              "features/file-attachments",
+              "features/stream-resumability"
+            ]
+          },
+          {
+            "group": "Organizations & Teams",
+            "pages": [
+              "organizations/overview",
+              "organizations/members-roles",
+              "organizations/byok",
+              "organizations/policies"
+            ]
+          },
+          {
+            "group": "Plans & Billing",
+            "pages": [
+              "billing/plans",
+              "billing/usage-quotas"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Self-Hosting",
+        "groups": [
+          {
+            "group": "Deployment",
+            "pages": [
+              "self-hosting/overview",
+              "self-hosting/railway",
+              "self-hosting/environment-variables"
+            ]
+          },
+          {
+            "group": "Infrastructure",
+            "pages": [
+              "self-hosting/database",
+              "self-hosting/redis",
+              "self-hosting/vector-store",
+              "self-hosting/file-storage"
+            ]
+          },
+          {
+            "group": "Operations",
+            "pages": [
+              "self-hosting/markdown-worker",
+              "self-hosting/local-development",
+              "self-hosting/troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Nested chat branches with deterministic branch resolution and conflict handling",
+    "BYOK (Bring Your Own Key) controls with organization-level enforcement",
+    "Multi-provider AI support (OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, and more)",
+    "Stream resumability with Redis-backed resume lifecycle for reconnecting clients",
+    "Sync-first architecture using Rocicorp Zero for real-time state and updates",
+    "File uploads with markdown conversion pipeline (PDF, Office, HTML, CSV, etc.)",
+    "Vector retrieval pipeline (Qdrant) for attachment-aware RAG",
+    "Organization-level model, tool, and compliance policy controls",
+    "ZDR (Zero Data Retention) compliance at provider level",
+    "Team management with organizations, members, invitations, and role-based settings",
+    "Tiered billing plans (Free, Plus, Pro, Scale, Enterprise) via Stripe",
+    "Self-hosting via Railway template or custom deployment"
+  ],
+  "publicApiSurface": [
+    "POST /api/chat - AI chat streaming endpoint",
+    "GET/POST /api/zero/query - Zero sync query endpoint",
+    "POST /api/zero/mutate - Zero sync mutation endpoint",
+    "POST /api/files/upload - File upload endpoint",
+    "GET /api/files/object/:key - File retrieval proxy",
+    "GET/POST /api/org - Organization management endpoints",
+    "GET/POST /api/auth/* - Better Auth authentication endpoints",
+    "GET /health - Health check endpoint",
+    "ChatOrchestratorService - Core chat orchestration with model routing and tool execution",
+    "StreamResumeService - Redis-backed stream resumability",
+    "ModelGatewayService - Multi-provider AI model routing",
+    "ByokRunnerService - BYOK API key validation and routing",
+    "ModelPolicyService - Organization model access policy enforcement",
+    "ToolRegistryService - Provider tool registration and execution",
+    "WorkspaceUsageQuotaService - Usage quota tracking and enforcement"
+  ]
+}
